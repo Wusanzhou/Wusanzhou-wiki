@@ -1,0 +1,346 @@
+/* === Shared Stylesheet for InstructGPT Learning Workspace === */
+/* Tufte-inspired, Chinese-optimized */
+
+:root {
+  --text: #111;
+  --bg: #fffff8;
+  --accent: #8b0000;
+  --muted: #666;
+  --rule: #ddd;
+  --code-bg: #f5f5f5;
+  --highlight: #fff3cd;
+  --quiz-correct: #d4edda;
+  --quiz-wrong: #f8d7da;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--text);
+  background: var(--bg);
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 6rem;
+}
+
+h1 { font-size: 2.2rem; line-height: 1.2; margin: 2.5rem 0 1rem; font-weight: 900; }
+h2 { font-size: 1.6rem; margin: 2rem 0 0.8rem; font-weight: 700; }
+h3 { font-size: 1.2rem; margin: 1.5rem 0 0.5rem; font-weight: 600; }
+
+p { margin: 0.8rem 0; }
+
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid #ccc; }
+a:hover { border-bottom-color: var(--accent); }
+
+code {
+  font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 0.9em;
+  background: var(--code-bg);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+pre {
+  background: var(--code-bg);
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--accent);
+  overflow-x: auto;
+  font-size: 0.85em;
+  line-height: 1.5;
+  margin: 1rem 0;
+}
+
+blockquote {
+  margin: 1.2rem 0;
+  padding: 0.6rem 1.2rem;
+  border-left: 3px solid #ccc;
+  color: var(--muted);
+  font-style: italic;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 2rem 0;
+}
+
+ul, ol { margin: 0.6rem 0; padding-left: 1.5rem; }
+li { margin: 0.3rem 0; }
+
+strong { font-weight: 700; }
+
+/* Sidenotes / margin notes */
+.sidenote {
+  float: right;
+  clear: right;
+  width: 200px;
+  margin-right: -240px;
+  margin-top: 0;
+  font-size: 0.82em;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* Info box */
+.info-box {
+  background: #f0f7ff;
+  border: 1px solid #b8daff;
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+
+.info-box .label {
+  font-weight: 700;
+  color: #004085;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Highlight box */
+.highlight-box {
+  background: var(--highlight);
+  border: 1px solid #ffc107;
+  border-radius: 6px;
+  padding: 1rem 1.2rem;
+  margin: 1rem 0;
+}
+
+/* Step / process */
+.step-list { list-style: none; padding: 0; }
+.step-list li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 3rem;
+  margin: 1.2rem 0;
+}
+.step-list li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 2rem;
+  height: 2rem;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9em;
+}
+
+/* Quiz */
+.quiz-block {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1.2rem;
+  margin: 1.5rem 0;
+}
+
+.quiz-block h4 {
+  font-size: 1em;
+  margin-bottom: 0.8rem;
+  color: var(--muted);
+}
+
+.quiz-options { list-style: none; padding: 0; }
+.quiz-options li { margin: 0.4rem 0; }
+
+.quiz-options button {
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: background 0.15s;
+  font-family: inherit;
+}
+
+.quiz-options button:hover { background: #f0f0f0; }
+.quiz-options button.reveal-correct { background: var(--quiz-correct); border-color: #28a745; }
+.quiz-options button.reveal-wrong { background: var(--quiz-wrong); border-color: #dc3545; }
+
+.quiz-feedback {
+  margin-top: 0.6rem;
+  font-size: 0.9em;
+  padding: 0.5rem 0.8rem;
+  border-radius: 4px;
+  display: none;
+}
+
+.quiz-feedback.show { display: block; }
+.quiz-feedback.correct { background: var(--quiz-correct); }
+.quiz-feedback.wrong { background: var(--quiz-wrong); }
+
+/* Navigation */
+.nav-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9em;
+}
+
+/* Footnotes / footer */
+.footer-info {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.82em;
+  color: var(--muted);
+}
+
+/* Glossary entry */
+.glossary-entry {
+  margin: 1.8rem 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.glossary-entry .term {
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.glossary-entry .term .en {
+  font-weight: 400;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+.glossary-entry .definition { margin-top: 0.3rem; }
+
+.glossary-entry .avoid {
+  font-size: 0.82em;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+th, td {
+  padding: 0.5rem 0.8rem;
+  text-align: left;
+  border-bottom: 1px solid var(--rule);
+}
+
+th { font-weight: 700; border-bottom-width: 2px; }
+
+/* === Role cards (Human / LLM / Obsidian) === */
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+
+.role-card {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.role-card .role-icon { font-size: 1.8rem; margin-bottom: 0.3rem; }
+.role-card .role-name { font-weight: 700; font-size: 1.05em; margin-bottom: 0.3rem; }
+.role-card .role-do { font-size: 0.88em; color: var(--muted); line-height: 1.5; }
+.role-card .role-label {
+  display: inline-block;
+  font-size: 0.72em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.15em 0.5em;
+  border-radius: 3px;
+  margin-bottom: 0.4rem;
+}
+
+.role-label.human { background: #e8f5e9; color: #2e7d32; }
+.role-label.llm { background: #e3f2fd; color: #1565c0; }
+.role-label.obsidian { background: #f3e5f5; color: #7b1fa2; }
+
+/* === Command block === */
+.command-block {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 0.8rem 1rem;
+  border-radius: 6px;
+  font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 0.88em;
+  margin: 0.8rem 0;
+  overflow-x: auto;
+}
+
+.command-block .prompt { color: #6a9955; }
+.command-block .cmd { color: #dcdcaa; }
+
+/* === Workflow diagram === */
+.workflow-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+  font-size: 0.9em;
+}
+
+.flow-node {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  background: #fff;
+  text-align: center;
+  min-width: 90px;
+}
+
+.flow-node.muted {
+  border-color: #ccc;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.flow-arrow {
+  font-size: 1.2em;
+  color: var(--muted);
+}
+
+/* === Practice task === */
+.practice-task {
+  background: #f0f7ff;
+  border: 2px dashed #80bdff;
+  border-radius: 8px;
+  padding: 1.2rem;
+  margin: 1.5rem 0;
+}
+
+.practice-task h4 { margin-top: 0; color: #004085; }
+
+/* Responsive */
+@media (max-width: 1000px) {
+  .sidenote { float: none; width: auto; margin: 0.5rem 0; font-size: 0.85em; }
+}
+
+@media (max-width: 600px) {
+  body { padding: 1.5rem 1rem 3rem; font-size: 16px; }
+  h1 { font-size: 1.7rem; }
+  .role-cards { grid-template-columns: 1fr; }
+  .workflow-flow { flex-direction: column; }
+  .flow-arrow { transform: rotate(90deg); }
+}

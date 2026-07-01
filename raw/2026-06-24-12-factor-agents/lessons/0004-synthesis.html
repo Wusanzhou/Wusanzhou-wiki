@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：Factor 11-12 + 两门课全面对比</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：Factor 11-12 + 终极对比</h1>
+<p>最后一课。讲完最后两个 Factor，然后把 12-Factor Agents 和 Building Effective Agents 放在一起看——它们到底在说同一件事还是两件事？</p>
+
+<hr>
+
+<h2>Factor 11：从任何地方触发</h2>
+
+<p>如果你已经实现了 Factor 6（启动/暂停/恢复）和 Factor 7（人类交互即工具调用），这一章水到渠成。</p>
+
+<pre>
+触发源               →    Agent    →    响应渠道
+─────────────────────────────────────────────
+Slack 消息          →             →    Slack 回复
+Webhook             →   Agent     →    邮件
+Cron 定时任务       →   循环      →    SMS
+另一个 Agent 调用   →             →    API 回调
+</pre>
+
+<p>核心思想：<strong>Agent 不应该只活在 ChatGPT 式的聊天窗口里。</strong></p>
+
+<p>两种运行模式：</p>
+
+<table>
+  <tr><th>内循环</th><td>人发起 → Agent 回复 → 人再发起</td><td>传统聊天机器人</td></tr>
+  <tr><th>外循环</th><td>事件触发 → Agent 跑 5-90 分钟 → 遇到关键节点找人 → 继续</td><td>数字同事</td></tr>
+</table>
+
+<p>外循环的例子：数据库迁移 Agent——凌晨 2 点 cron 触发 → 检查备份 → 执行迁移 → 校验数据 → 出问题了 → 发 Slack 给值班："迁移失败，错误是 X，要回滚吗？"→ 人回复 "回滚" → Agent 执行回滚。</p>
+
+<p>这在 Go 里大概就是：</p>
+
+<pre>
+// Slack 触发
+func HandleSlackMessage(w http.ResponseWriter, r *http.Request) {
+    thread := NewThread(Event{Type: "slack_message", Data: r.Body})
+    RunAgent(thread)
+}
+
+// Cron 触发
+func HandleCronJob() {
+    thread := NewThread(Event{Type: "scheduled_migration_check"})
+    RunAgent(thread)
+}
+
+// Webhook 恢复
+func HandleWebhook(w http.ResponseWriter, r *http.Request) {
+    thread := LoadThread(r.Body.ThreadID)
+    thread.Append(Event{Type: "human_response", Data: r.Body})
+    RunAgent(thread)
+}
+</pre>
+
+<p>同一个 RunAgent，三种入口。这就是 Factor 6 + 7 + 11 合在一起的力量——入口只管怎么启动，Agent 内部不关心从哪来的。</p>
+
+<h2>Factor 12：让 Agent 成为无状态 Reducer</h2>
+
+<p>这是 Dex 自嘲"写着玩的"，但概念很干净：</p>
+
+<pre>
+(state, event) → new_state
+</pre>
+
+<p>Redux 用户应该很熟悉这个名字。Agent 就是从一个初始事件开始，不断折叠新事件进来的过程：</p>
+
+<pre>
+初始事件 → LLM 决定 → 执行 → 追加结果 → LLM 再决定 → 执行 → ...
+   │           │                  │
+   └─ state ───┴─── fold ────────┴── fold ──→ 最终 state
+</pre>
+
+<p>这跟 Factor 5（Thread 是唯一状态源）完全呼应——Thread 就是 state，每次循环就是一次 fold。好处：</p>
+<ul>
+  <li><strong>可测试：</strong>(thread, event) → new_thread，纯函数，单测零成本</li>
+  <li><strong>可回放：</strong>同样的 Thread + 同样的初始事件 → 同样的结果（如果不涉及外部副作用）</li>
+  <li><strong>可追溯：</strong>Thread 里的每个事件都是不可变的追加，谁在什么时候做了什么，一清二楚</li>
+</ul>
+
+<hr>
+
+<h2>终极对比：两个指南放在一起</h2>
+
+<p>这是本课最核心的部分。你学完了两份材料，它们到底是什么关系？</p>
+
+<h3>共同点</h3>
+
+<table>
+  <tr><th></th><th>Building Effective Agents</th><th>12-Factor Agents</th></tr>
+  <tr><td>简单优先</td><td>prompt → RAG → Workflow → Agent</td><td>确定性代码做一切，LLM 只点缀</td></tr>
+  <tr><td>Agent 不是默认</td><td>五种 Workflow 模式优先于 Agent</td><td>小 Agent 只是更大确定性系统的一小块</td></tr>
+  <tr><td>上下文窗口</td><td>增强型 LLM 靠检索+工具+记忆</td><td>Factor 3：上下文工程是核心</td></tr>
+  <tr><td>护栏</td><td>沙盒测试 + 人工审批</td><td>Factor 6/8：在工具选择后暂停</td></tr>
+</table>
+
+<h3>互补点</h3>
+
+<table>
+  <tr><th>Building Effective Agents 告诉你</th><th>12-Factor Agents 告诉你</th></tr>
+  <tr><td><strong>什么时候</strong>用 Agent、什么时候不用</td><td><strong>怎么实现</strong>——代码层面长什么样</td></tr>
+  <tr><td>五种工作流模式（提示链、路由…）</td><td>Agent 的四个零件（prompt/switch/context/loop）</td></tr>
+  <tr><td>Agent 的触发条件</td><td>Agent 的生命周期（启动/暂停/恢复/结束）</td></tr>
+  <tr><td>概念层面的建议（"需要护栏"）</td><td>实现层面的细节（switch 里 break vs continue）</td></tr>
+  <tr><td>面向 AI 从业者</td><td>面向软件工程师</td></tr>
+</table>
+
+<h3>一张图总结</h3>
+
+<pre>
+        Building Effective Agents
+        ┌─────────────────────────┐
+        │ "该用什么？"              │
+        │ prompt → RAG → Workflow  │
+        │ → Agent                 │
+        │ 五种模式、简单优先          │
+        └──────────┬──────────────┘
+                   │
+                   │  当你决定"这里需要 Agent"
+                   ▼
+        12-Factor Agents
+        ┌─────────────────────────┐
+        │ "代码怎么写？"            │
+        │ prompt/switch/loop/      │
+        │ context 四个零件          │
+        │ 启动暂停恢复审批自愈        │
+        └─────────────────────────┘
+</pre>
+
+<p>一份是<strong>决策地图</strong>，一份是<strong>施工图纸</strong>。两份一起看，你既知道什么时候该上 Agent，也知道上了之后每一行代码怎么写。</p>
+
+<hr>
+
+<h2>12 个 Factor 速查表</h2>
+
+<table>
+  <tr><th>#</th><th>Factor</th><th>一句话</th></tr>
+  <tr><td>1</td><td>自然语言→工具调用</td><td>LLM 翻译人话→JSON，代码执行</td></tr>
+  <tr><td>2</td><td>掌握你的 Prompt</td><td>Prompt 是代码，版本控制、测试、调优</td></tr>
+  <tr><td>3</td><td>掌握上下文窗口</td><td>自定义格式，最高信息密度</td></tr>
+  <tr><td>4</td><td>工具=结构化输出</td><td>工具调用就是 JSON + switch 语句</td></tr>
+  <tr><td>5</td><td>统一状态</td><td>Thread 事件流是唯一数据源</td></tr>
+  <tr><td>6</td><td>启动/暂停/恢复</td><td>Agent 就是程序，需要生命周期 API</td></tr>
+  <tr><td>7</td><td>人类交互=工具调用</td><td>"找人说话"是一种 intent</td></tr>
+  <tr><td>8</td><td>掌控控制流</td><td>不同 intent 不同分支，break/continue 由你</td></tr>
+  <tr><td>9</td><td>错误压缩进上下文</td><td>LLM 自愈，但设重试上限防自旋</td></tr>
+  <tr><td>10</td><td>小而专注</td><td>3-10 步，待在模型能力边界上</td></tr>
+  <tr><td>11</td><td>任意触发</td><td>Slack/Cron/Webhook/Agent→Agent</td></tr>
+  <tr><td>12</td><td>无状态 Reducer</td><td>(state, event) → new_state</td></tr>
+  <tr><td>13</td><td>预取</td><td>能确定的就代码先做了，别让 LLM 绕路</td></tr>
+</table>
+
+<hr>
+
+<h2>结课测验</h2>
+
+<div class="quiz-block" id="quiz1">
+<h4>第 1 题：12-Factor Agents 和 Building Effective Agents 的关系是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q1', this, false)">A. 12-Factor 否定了 Anthropic 的指南</button></li>
+  <li><button onclick="checkQuiz('q1', this, true)">B. 互补——Anthropic 告诉你该用什么，12-Factor 告诉你怎么实现</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">C. 两篇说的是完全不同的事情</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">D. 12-Factor 只适用于 Python</button></li>
+</ul>
+<div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+<h4>第 2 题："外循环 Agent"和传统聊天机器人的区别是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q2', this, false)">A. 外循环 Agent 不使用 LLM</button></li>
+  <li><button onclick="checkQuiz('q2', this, true)">B. 传统是"人发起→Agent回复"，外循环是"事件触发→Agent跑→遇到关键节点主动找人"</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">C. 外循环 Agent 不需要代码</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">D. 两者完全相同</button></li>
+</ul>
+<div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+<h4>第 3 题：综合判断 — 你要做一个客服系统，用户问退货→查订单→验证→退款→通知。按两份指南的建议，应该怎么设计？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q3', this, false)">A. 直接上 Agent，让它自己循环</button></li>
+  <li><button onclick="checkQuiz('q3', this, true)">B. 用提示链 Workflow（四个固定步骤），其中退款前加审批（Factor 6），整体用路由兜底（分类型）——确定性代码做主干，LLM 只做理解和分类</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">C. 用 LangChain 默认配置搭一个</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">D. 只用一个 prompt，不需要任何工程</button></li>
+</ul>
+<div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://github.com/humanlayer/12-factor-agents" target="_blank">12-Factor Agents — humanlayer</a></p>
+  <p><strong>相关：</strong><a href="../../building-effective-agents/lessons/0004-grand-synthesis.html">Building Effective Agents 第 4 课：完整地图</a></p>
+  <p>12-Factor Agents 课程全部结束。两份指南合在一起，你手里有了一份从"该用什么"到"代码怎么写"的完整地图。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0003-control-flow-errors.html">← 第 3 课：Factor 8-10 + 13</a></span>
+  <span><a href="../../building-effective-agents/index">← Building Effective Agents 课程</a></span>
+</nav>
+
+</body>
+</html>

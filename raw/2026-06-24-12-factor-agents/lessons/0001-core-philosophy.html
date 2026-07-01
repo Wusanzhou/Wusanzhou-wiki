@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：核心心态 — Agent 的本质是确定性代码</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：核心心态 + Factor 1-3</h1>
+<p>12-Factor Agents 的作者 Dex 做了三年 Agent，访谈了 100+ SaaS 创始人。他的核心结论跟你想的可能不一样。</p>
+
+<hr>
+
+<h2>一个反直觉的发现</h2>
+
+<div class="highlight-box">
+<strong>"大多数自称 AI Agent 的产品，其实没有那么多 Agent 成分。它们主要是确定性代码，在恰到好处的位置撒了几颗 LLM 的调料。"</strong>
+— Dex, 12-Factor Agents
+</div>
+
+<p>你不是刚学完 Building Effective Agents 吗？回顾一下 Anthropic 说的 Agent 定义：</p>
+
+<pre>
+给模型一个 prompt + 一袋工具 → 循环直到完成目标
+</pre>
+
+<p>Dex 的说法是：<strong>这个模式在生产环境里过不了 70-80% 的可靠性天花板。</strong></p>
+
+<p>为什么？因为当上下文窗口超过 10-20 步时，LLM 会开始"迷路"——重复尝试同一个失败的方法，陷入死循环。一个网页应用如果 10% 的页面加载会崩溃，你敢上线吗？</p>
+
+<div class="info-box">
+<span class="label">和 Building Effective Agents 的关系</span>
+<p>这不是在反驳 Anthropic 的指南——恰恰是<strong>延伸和补充</strong>。Anthropic 说"从简单开始，不要默认上 Agent"，12-Factor 说"即使上了 Agent，它也应该是一个更大确定性系统中的一小块"。两个指南在说同一件事，12-Factor 给出了更具体的工程实现方法。</p>
+</div>
+
+<h2>Agent 到底是什么？四个零件</h2>
+
+<p>Dex 把 Agent 拆成四个最简组件：</p>
+
+<pre>
+┌─────────────────────────────────────┐
+│  ① prompt                           │
+│  告诉 LLM 怎么做事、有什么工具可用      │
+│  输出：描述下一步的 JSON              │
+├─────────────────────────────────────┤
+│  ② switch 语句                       │
+│  根据 LLM 返回的 JSON 决定执行什么代码  │
+│  这不是 LLM 做的——是<strong>你写的</strong>确定性代码 │
+├─────────────────────────────────────┤
+│  ③ 累积上下文                        │
+│  存储每一步发生了什么及其结果          │
+├─────────────────────────────────────┤
+│  ④ for 循环                         │
+│  把执行结果加到上下文 → 再问 LLM 下一步 │
+│  直到 LLM 输出"完成"                  │
+└─────────────────────────────────────┘
+</pre>
+
+<p>四个里面只有第①步和第④步的判断是 LLM 做的。第②和第③是纯确定性代码。</p>
+
+<h2>Factor 1：自然语言 → 工具调用</h2>
+
+<p>这是 Agent 最基础的模式：把人类的话转成结构化的 API 调用。</p>
+
+<pre>
+输入："帮我在 Stripe 上给 Terri 创建一个 $750
+       的付款链接，赞助二月的 AI Tinkerers 聚会"
+
+     ↓ LLM
+
+输出：{
+  "function": "create_payment_link",
+  "parameters": {
+    "amount": 750,
+    "customer": "cust_128934ddasf9",
+    "memo": "赞助二月 AI Tinkerers 聚会..."
+  }
+}
+
+     ↓ 确定性代码
+
+stripe.paymentlinks.create(parameters)
+</pre>
+
+<p>关键点：LLM 只负责<strong>翻译</strong>——把自然语言变成结构化 JSON。真正调 API、处理错误、验证参数——全是你的代码做的。</p>
+
+<p>这和你在指南课学的"增强型 LLM + 工具调用"是一回事，但 12-Factor 强调一点：<strong>工具调用之后的事情，不要让 LLM 替你决定。</strong></p>
+
+<h2>Factor 2：把 Prompt 当代码对待</h2>
+
+<p>很多 Agent 框架给你一个黑盒：</p>
+
+<pre>
+agent = Agent(
+  role="你是客服...",
+  goal="帮助用户解决问题...",
+  personality="友善专业...",
+  tools=[tool1, tool2, tool3]
+)
+task = Task(instructions="...", expected_output=...)
+result = agent.run(task)
+</pre>
+
+<p>问题是：当效果不好时，你不知道 prompt 里到底拼了什么——你没法调试。Dex 的建议：</p>
+
+<pre>
+function DetermineNextStep(thread) ->
+  DoneForNow | DeployBackend | RequestApproval {
+
+  prompt #"
+    {{ system }}
+    你是部署助手，负责前后端系统的部署管理。
+
+    部署前必须检查：
+    - 部署环境（staging 还是 production）
+    - 正确的 tag/版本号
+    - 当前系统状态
+
+    高风险操作需要人工审批。
+
+    {{ user }}
+    {{ thread }}
+
+    下一步应该做什么？
+  "#
+}
+</pre>
+
+<p>自己写 prompt，版本控制、A/B 测试、逐词调优——像对待代码一样对待 prompt。</p>
+
+<div class="info-box">
+<span class="label">这跟你之前学的矛盾吗？</span>
+<p>完全一致。Building Effective Agents 也强调"从简单的 prompt 开始"，而不是先拉一个框架。12-Factor 只是更进一步：不仅从简单开始，而且<strong>一直保持</strong>对 prompt 的直接控制。</p>
+</div>
+
+<h2>Factor 3：掌控上下文窗口</h2>
+
+<p>这是全文最长的一章，也是 Dex 认为最重要的一章。核心观点：</p>
+
+<div class="highlight-box">
+<strong>"在任何一个时刻，你给 LLM 的输入就是：'这是到目前为止发生的事，下一步是什么？' 怎么呈现这些信息，决定了 LLM 的表现。"</strong>
+</div>
+
+<p>大多数框架用标准的消息格式：</p>
+
+<pre>
+[
+  {"role": "system", "content": "你是助手..."},
+  {"role": "user", "content": "部署后端"},
+  {"role": "assistant", "tool_calls": [...]},
+  {"role": "tool", "content": "{...结果...}"}
+]
+</pre>
+
+<p>这能用。但 Dex 说你可以做得更好——<strong>自定义上下文格式</strong>：</p>
+
+<pre>
+&lt;slack_message&gt;
+    From: @alex
+    Channel: #deployments
+    Text: 能部署后端 v1.2.3 到生产环境吗？
+&lt;/slack_message&gt;
+
+&lt;list_git_tags&gt;
+    intent: "list_git_tags"
+&lt;/list_git_tags&gt;
+
+&lt;list_git_tags_result&gt;
+    tags:
+      - name: "v1.2.3"  commit: "abc123"
+      - name: "v1.2.2"  commit: "def456"
+&lt;/list_git_tags_result&gt;
+
+下一步应该做什么？
+</pre>
+
+<p>用 XML 风格只是示例。关键在于：</p>
+<ul>
+  <li><strong>信息密度：</strong>同样信息，更少 token → LLM 注意力更集中</li>
+  <li><strong>错误处理：</strong>错误信息用一种能帮 LLM 自我修复的方式呈现</li>
+  <li><strong>安全性：</strong>你可以过滤掉不该给 LLM 看的敏感信息</li>
+  <li><strong>灵活性：</strong>不断实验不同格式，找到最适合你场景的结构</li>
+</ul>
+
+<p>这个概念后来被业界称为 <strong>Context Engineering（上下文工程）</strong>——Karpathy 和 Shopify 的 Tobi 都公开讨论过。它和 RAG 课里学的"检索知识塞进上下文"是同一个思路的延伸：<strong>LLM 是一个无状态函数，输入决定输出。</strong></p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+<h4>第 1 题：Dex 认为大多数生产 Agent 的真实结构是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q1', this, false)">A. 纯 LLM 循环，模型自主决定所有操作</button></li>
+  <li><button onclick="checkQuiz('q1', this, true)">B. 主要是确定性代码，在关键点用 LLM 做决策</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">C. 完全不用 LLM，全靠规则引擎</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">D. 和框架提供的默认结构完全相同</button></li>
+</ul>
+<div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+<h4>第 2 题：Agent 的四个最简组件中，哪几个是确定性代码（不需要 LLM）？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q2', this, false)">A. prompt 和 for 循环</button></li>
+  <li><button onclick="checkQuiz('q2', this, true)">B. switch 语句和累积上下文</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">C. 全部都是 LLM 做的</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">D. 全部都是确定性代码</button></li>
+</ul>
+<div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+<h4>第 3 题：Factor 3 "掌控上下文窗口"的核心思想是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q3', this, false)">A. 上下文窗口越大越好，把所有信息都塞进去</button></li>
+  <li><button onclick="checkQuiz('q3', this, true)">B. 自定义上下文格式，用最高信息密度的方式告诉 LLM "发生了什么，下一步是什么"</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">C. 必须使用标准的 role-based 消息格式</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">D. 完全不让 LLM 看历史记录，每次都是新对话</button></li>
+</ul>
+<div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://github.com/humanlayer/12-factor-agents" target="_blank">12-Factor Agents — humanlayer</a></p>
+  <p><strong>阅读：</strong><a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-01-natural-language-to-tool-calls.md" target="_blank">Factor 1</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-02-own-your-prompts.md" target="_blank">Factor 2</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-03-own-your-context-window.md" target="_blank">Factor 3</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="../building-effective-agents/index">← Building Effective Agents 课程</a></span>
+  <span>下一课：Factor 4-7 →</span>
+</nav>
+
+</body>
+</html>

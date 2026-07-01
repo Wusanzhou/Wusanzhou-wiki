@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>结业测试 — 四门课程综合应用题</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>结业测试：实际场景综合应用题</h1>
+<p>10 道题，覆盖四门课的交叉应用。每题都是一个你在工作中可能遇到的真实场景。</p>
+<p style="color:#666;font-size:0.9em;">建议准备好纸笔，先自己思考再点击查看答案。</p>
+
+<hr>
+
+<!-- ===== 第 1 题 ===== -->
+<h2>场景 1：选方案</h2>
+<p>老板说："我们公司有 500 份产品文档，客户天天问重复问题，客服忙不过来。做一个 AI 客服。"</p>
+<p><strong>你需要哪几层？每层具体起什么作用？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a1').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a1" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>四层都要，但重点不同：</strong><br><br>
+    <strong>底座（GPT-3）：</strong>选一个预训练模型，提供基本的语言理解和生成能力。<br>
+    <strong>知识（RAG）：</strong>最核心的一层——把 500 份产品文档向量化，用户问"怎么退货"时检索相关文档再生成回答。没有这层，模型根本不知道你们公司的产品。<br>
+    <strong>对齐（InstructGPT）：</strong>需要有——拒绝对用户说脏话、不确定时建议转人工、不承诺做不到的事。<br>
+    <strong>工程（Workflow）：</strong>用<strong>路由模式</strong>——分类器判断问题类型（退款/产品咨询/投诉），不同类型走不同流程。退款走<strong>提示链</strong>（查订单→验证→退款），投诉转人工。<br><br>
+    <em>如果只上了 RAG 没上对齐，模型可能会礼貌地告诉客户怎么利用你们的退款漏洞。</em>
+  </div>
+</div>
+
+<!-- ===== 第 2 题 ===== -->
+<h2>场景 2：定位问题</h2>
+<p>你搭了一个 RAG 系统，用户问"2024 年的销售数据如何？"，系统回答"2023 年公司销售总额为 5000 万元，同比增长 12%。"——用户投诉说数据是错的。</p>
+<p><strong>问题可能出在哪里？给出至少两个可能原因，以及排查方向。</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a2').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a2" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>至少三个可能原因：</strong><br><br>
+    ① <strong>知识库过期：</strong>知识库里只有 2023 年的数据，没有 2024 年的。但模型没有说"我不知道"，而是把 2023 年的数据当成了 2024 年的。→ 查知识库更新时间。<br><br>
+    ② <strong>检索失败：</strong>知识库里有 2024 年的数据，但用户问的是"销售数据"，文档里写的是"营收"，稠密检索没匹配上。→ 检查检索日志，看返回了哪些文档。<br><br>
+    ③ <strong>模型编造（幻觉）：</strong>知识库压根没有这个数据，检索器找不到相关文档，生成器只好用自己的参数记忆编了一个。RAG 不是万能的——检索质量决定生成质量上限。→ 检查检索返回的相似度分数，如果都很低，说明没找到。<br><br>
+    <em>这就对应了 RAG 课程的核心局限：检索器没找到好文档 = 生成器无米之炊 = 可能靠参数记忆编造。</em>
+  </div>
+</div>
+
+<!-- ===== 第 3 题 ===== -->
+<h2>场景 3：判断是否上 Agent</h2>
+<p>产品经理想做一个"AI 数据分析师"：用户用自然语言描述需求（"对比华东区和华南区 Q3 的营收，找出差异最大的产品线，做成图表"），系统自动查数据库、做分析、画图、写结论。</p>
+<p><strong>这个场景该用 Workflow 还是 Agent？为什么？如果只听需求不做判断就上 Agent，会有什么问题？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a3').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a3" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>该用 Agent。</strong><br><br>
+    因为用户的需求步骤<strong>不可预测</strong>——"对比华东华南 Q3 营收找出差异最大的产品线"和"画出过去半年的趋势图"需要不同的 SQL 查询、不同的分析路径。你没法提前硬编码所有可能的分析路径。<br><br>
+    <strong>如果强行用 Workflow：</strong>你可能只能支持预设的几种分析模板，用户稍微换个问法就挂了。<br><br>
+    <strong>如果只听需求就上 Agent 不做判断：</strong><br>
+    - Agent 可能写出有性能问题的 SQL（扫全表）<br>
+    - 可能误解指标定义（"营收"是含税还是不含税？）<br>
+    - 可能画出误导性的图表<br>
+    - 需要<strong>护栏</strong>：SQL 审核、查询预算限制、结果可视化前的人类校验<br><br>
+    <em>对应指南的核心原则：Agent 不是默认选项，上了 Agent 需要配护栏。</em>
+  </div>
+</div>
+
+<!-- ===== 第 4 题 ===== -->
+<h2>场景 4：架构组合</h2>
+<p>你要做一个"代码审查 Agent"：开发 push 代码 → Agent 自动审查 → 在 PR 上评论。要求能检查安全漏洞、性能问题、代码风格、是否违反公司编码规范。</p>
+<p><strong>设计这个 Agent 的架构。你会用哪种（或哪几种）工作流模式？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a4').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a4" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>用编排器-工作者 + 并行化投票的混合模式：</strong><br><br>
+    <pre>
+  push → [编排器] → 分析 diff，决定需要哪些检查
+              │
+              ├→ [Worker A: 安全漏洞检查]
+              ├→ [Worker B: 性能问题检查]    ← 并行执行
+              ├→ [Worker C: 代码风格检查]
+              └→ [Worker D: 公司编码规范检查]
+              │
+              └→ [编排器汇总] → PR 评论
+    </pre><br>
+    对于<strong>安全漏洞</strong>这个高风险任务，可以在 Worker A 内部用<strong>并行化投票</strong>——多个不同角度的 prompt 审查同一段代码，取综合结果。<br><br>
+    为什么不用纯并行化分段？因为不同的 PR diff 可能需要不同的检查——改前端的 PR 不需要数据库安全检查。编排器可以动态决定启动哪些 worker。<br><br>
+    为什么不用纯 Agent？因为审查任务不需要模型自己决定下一步做什么——检查项是已知的，只是每个 PR 适用的检查项不同。
+  </div>
+</div>
+
+<!-- ===== 第 5 题 ===== -->
+<h2>场景 5："对齐税"的实际判断</h2>
+<p>你们团队用 RLHF 训练了一个客服模型。测试发现：模型非常有礼貌、从不说脏话、也拒绝回答危险问题。但它的数学计算能力比训练前明显下降了——客户问"我的订单打八折后加上 12 元运费总共多少钱"，模型说不清楚。</p>
+<p><strong>这是什么现象？你有什么解决方案？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a5').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a5" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>这是"对齐税"（Alignment Tax）。</strong><br><br>
+    模型变听话了，但基本功退步了——对齐训练过程中过度优化了"礼貌和安全"，P（PPO）没有加 ptx 混合。<br><br>
+    <strong>三个解决方向：</strong><br>
+    ① <strong>PPO-ptx：</strong>在对齐训练时混入原始预训练任务（预测下一个词），维持基本功。这是论文里验证过的方案。<br>
+    ② <strong>工具调用：</strong>数学计算不用模型自己算——让模型把"打八折再加 12 元运费"交给一个计算器工具。这是 Agent 层的思路。<br>
+    ③ <strong>降低 KL 惩罚强度：</strong>可能是 KL 惩罚太紧，模型不敢偏离 SFT 太多，导致变保守。适当放松看是否有改善。<br><br>
+    <em>这道题串联了 InstructGPT（对齐税 + PPO-ptx）和指南（工具调用）的内容。</em>
+  </div>
+</div>
+
+<!-- ===== 第 6 题 ===== -->
+<h2>场景 6：模型选型</h2>
+<p>你有一个简单的任务——把用户输入的快递单号从各种格式统一成标准格式（比如 "SF1234567890" 或 "SF-1234-5678-90" → "SF1234567890"）。有两种方案：</p>
+<p>A. 用 GPT-3 的 few-shot（在 prompt 里给 5 个示例，不做微调）<br>
+B. 用 RAG 检索"快递单号格式规范文档"后生成</p>
+<p><strong>选哪个？为什么？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a6').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a6" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>选 A。Few-shot 就够，不需要 RAG。</strong><br><br>
+    这个任务本质是<strong>模式识别</strong>（"去掉横线、补零、统一长度"），不是知识查询。GPT-3 在 few-shot 下对这种模式匹配型任务非常擅长——给几个示例它就能学会规律。<br><br>
+    RAG 在这里是多余的一层——快递单号格式规范不是在外部文档里，而是从几个示例中就能提取出来的模式。加 RAG 只会多一次检索调用，增加了延迟但没有增加准确性。<br><br>
+    <em>对应指南的第一原则：从最简单的方案开始。一个 prompt 能解决就别折腾。</em>
+  </div>
+</div>
+
+<!-- ===== 第 7 题 ===== -->
+<h2>场景 7：知识更新</h2>
+<p>你的 RAG 客服系统用的是 2023 年的产品文档。2024 年公司发布了新产品，退货政策也改了。GPT-3 的训练数据截止到 2019 年，也不知道新产品。</p>
+<p><strong>你需要做什么？需要重新训练模型吗？能把新知识写进 prompt 里解决吗？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a7').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a7" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>不需要重新训练模型。更新 RAG 知识库即可。</strong><br><br>
+    这正是 RAG 的核心优势：<strong>非参数记忆的独立更新。</strong><br><br>
+    具体做法：<br>
+    ① 把新的产品文档和退货政策文档切分 → 向量化 → 替换旧索引<br>
+    ② 生成器（BART/GPT）不动——它不需要知道新产品，它只需要学会"根据检索到的文档回答"<br><br>
+    这就是论文里 Hot-Swap 实验展示的——把 Wikipedia 索引从 2016 换成 2018，模型就能回答新问题，不用重训。<br><br>
+    <strong>为什么不能写进 prompt？</strong>Prompt 有长度限制（上下文窗口），500 份产品文档塞不进一个 prompt。RAG 解决了"知识太多塞不进"的问题——只检索最相关的那几段。
+  </div>
+</div>
+
+<!-- ===== 第 8 题 ===== -->
+<h2>场景 8：评估 Agent 效果</h2>
+<p>你的团队做了一个"AI 辅助写周报"的 Workflow：员工写几个要点 → 模型生成初稿 → 员工修改 → 发布。如何评估这个系统是否真的有用？</p>
+<p><strong>给出至少三个评估维度，并说明用什么方法测量。</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a8').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a8" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>四个评估维度：</strong><br><br>
+    ① <strong>效率：</strong>写周报平均耗时（从打开工具到发布）是否显著减少？→ A/B 测试，一半人用 AI 辅助一半不用，统计时间差。<br><br>
+    ② <strong>质量：</strong>周报内容是否比之前更完整、更有条理？→ 评测器-优化器模式：用另一个 LLM（评估器）给新旧周报打分（完整性、条理性、语法），对比分数。<br><br>
+    ③ <strong>用户满意度：</strong>员工愿意继续用吗？→ 每周统计"采纳率"——AI 生成的初稿被员工保留了多少？（如果大部分被删掉重写，说明没用）<br><br>
+    ④ <strong>幻觉率：</strong>AI 编造了员工没做过的"成果"吗？→ 随机抽样人工核查，统计编造比例。<em>这个指标比前三个都重要——效率再高，内容不真实就是负收益。</em><br><br>
+    <em>对应 InstructGPT 课的核心教训：RLHF 让模型更"好听"了但没有解决真实性。评估体系必须覆盖这一点。</em>
+  </div>
+</div>
+
+<!-- ===== 第 9 题 ===== -->
+<h2>场景 9：端到端训练的应用判断</h2>
+<p>你们内部用的 RAG 系统用的是通用的预训练模型 + 公司文档。有人提议"对 RAG 做端到端训练"，让检索器学会更好地适应公司文档。</p>
+<p><strong>端到端训练在这里意味着什么？要不要做？代价是什么？</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a9').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a9" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>端到端训练在此场景的含义：</strong><br><br>
+    让检索器和生成器根据<strong>公司内部问答数据</strong>进行联合微调——类似论文中的做法：查询编码器被生成器的需求反向塑造，学会"找生成器能用来产出好回答的文档"。<br><br>
+    <strong>要不要做？视情况：</strong><br>
+    - 如果通用检索器在你公司文档上检索效果已经不错（能找到正确文档段），<strong>不需要</strong>。收益不大。<br>
+    - 如果公司文档术语特殊（比如大量行业黑话），通用 DPR 搜不准，<strong>值得做</strong>。<br><br>
+    <strong>代价：</strong><br>
+    - 需要标注数据——公司内部问答的正确（问题，文档段，回答）三元组<br>
+    - 训练后文档编码器可能需要重建向量索引<br>
+    - 端到端训练的维护成本——每次更新知识库可能都需要重新微调<br><br>
+    <em>对应指南的原则：从简单开始。先试通用 RAG，效果不行再考虑端到端训练，不要一开始就上复杂方案。</em>
+  </div>
+</div>
+
+<!-- ===== 第 10 题 ===== -->
+<h2>场景 10：综合分析</h2>
+<p>你刚入职一家公司，CTO 说："我看到别人都在用 Agent，我们也搞一个。把客服、代码审查、数据分析、文档问答全做成一个超级 Agent。"</p>
+<p><strong>你怎么回应？用你学过的四门课的知识给出一个有说服力的回答。</strong></p>
+
+<div class="quiz-block">
+  <button onclick="document.getElementById('a10').style.display='block';this.style.display='none'" style="width:100%;padding:0.6rem;font-family:inherit;font-size:1em;cursor:pointer;border:1px solid #ccc;border-radius:4px;background:#fff;">点击查看参考答案</button>
+  <div id="a10" style="display:none;margin-top:1rem;padding:1rem;background:#f0f7ff;border-radius:6px;">
+    <strong>"CTO，我建议拆分来做，不搞一个超级 Agent。"</strong><br><br>
+    <strong>理由 1 —— 简单优先原则（指南）：</strong><br>
+    - 客服 → 用<strong>路由 Workflow</strong>就够（先分类再分流）<br>
+    - 文档问答 → <strong>RAG + 简单生成</strong>就够了，不需要 Agent<br>
+    - 代码审查 → <strong>编排器-工作者</strong>（动态拆检查项）<br>
+    - 数据分析 → 这个是唯一可能<strong>需要 Agent</strong>的场景（步骤不可预测）<br>
+    四个场景只有 1 个真正需要 Agent，另外 3 个用更简单、更可靠、更便宜的模式就能解决。<br><br>
+    <strong>理由 2 —— Agent 的代价（指南）：</strong><br>
+    超级 Agent 每次请求的推理次数不确定，成本不可控；而且四个场景混在一起，一个场景的错误可能影响其他场景的决策。<br><br>
+    <strong>理由 3 —— 四层架构（三门论文）：</strong><br>
+    每个场景对四层（底座、知识、对齐、工程）的需求强度不同。客服需要对齐层（安全护栏），文档问答需要知识层（RAG），代码审查基本不需要知识层。硬做成一个系统会让不需要某层的场景背上不必要的复杂度和延迟。<br><br>
+    <strong>建议方案：</strong>四个场景独立做，各自选最合适的模式。共享底座模型，但各自按需组合 RAG、对齐、Workflow/Agent。一个<strong>路由</strong>把用户引导到对应的子系统。<br><br>
+    <em>这道题综合了四门课的全部核心判断力。能说到这个程度，你就已经能从面试者中脱颖而出了。</em>
+  </div>
+</div>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>10 道题覆盖：</strong>GPT-3（涌现能力、上下文学习）· RAG（检索+生成、知识更新、端到端训练）· InstructGPT（RLHF三步、对齐税）· 指南（简单优先、五种模式、Agent触发条件）</p>
+  <p>每题都考察了多门课程知识的交叉应用。建议隔一周重新做一遍，检验存储强度。</p>
+  <p style="margin-top:1rem;"><a href="0004-grand-synthesis.html">← 回到第 4 课</a></p>
+</div>
+
+</body>
+</html>

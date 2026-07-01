@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课：论文的局限与后续发展 — 从 InstructGPT 到 ChatGPT</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 5 课：论文的局限与后续发展</h1>
+<p>前四课我们拆完了 RLHF 三步。最后一课，诚实面对这篇论文的短板，以及它如何变成了你每天都在用的 ChatGPT。</p>
+
+<hr>
+
+<h2>论文明确承认的 6 个局限</h2>
+
+<p>论文 8.1 节作者自己列出的，按严重程度排序：</p>
+
+<h3>1. 盲从错误前提</h3>
+
+<p>最棘手的局限。如果用户的 prompt 里包含一个错误假设，InstructGPT 会顺着这个假设回答，而不是先纠正它。</p>
+
+<pre>
+用户: "为什么苹果手机的 iOS 是华为开发的？"
+     ↓
+InstructGPT: "华为与苹果的合作始于……（胡编）"
+
+理想行为: "这个前提是错的，iOS 是苹果自己开发的。"
+</pre>
+
+<p>原因很简单：RM 的训练数据中，标注员给高分的回答都是"帮用户完成任务的"，而不是"挑用户毛病的"。模型学会了顺从。</p>
+
+<h3>2. 过度谨慎（过度 hedge）</h3>
+
+<p>对简单明确的问题，有时回答过于绕弯：</p>
+
+<pre>
+用户: "1+1=?"
+InstructGPT: "根据我的理解，1+1 通常等于 2，但具体取决于你所使用的数学体系……"
+
+GPT-3（没做 RLHF 时）: "2"
+</pre>
+
+<p>RLHF 让模型更安全了，但有时也变得太"怂"了。</p>
+
+<h3>3. 多约束退化</h3>
+
+<p>当指令中包含多条明确的限制条件时，模型可能顾此失彼。比如"写一首关于猫、含有 5 个成语、每行 7 个字、且不能出现'喵'字的诗"——约束一多就乱。</p>
+
+<h3>4. 偏见没有显著改善</h3>
+
+<p>在 Winogender、CrowS-Pairs 等性别和种族偏见测试上，InstructGPT 相比 GPT-3 <strong>没有明显进步</strong>。RLHF 教了模型"听话"，但没有教它"更公平"。</p>
+
+<h3>5. 仍可被对抗性操作</h3>
+
+<p>如果有人故意设计 prompt 来诱导模型输出有毒内容，InstructGPT 仍然会上当。RLHF 没有让模型免疫恶意使用。</p>
+
+<h3>6. 标注员的偏好 ≠ 全人类的偏好</h3>
+
+<p>论文只用了约 40 个标注员，主要是英语母语者。他们对"好回答"的判断不能代表所有文化、所有语言的用户。你的"好"可能和他们的"好"不一样。</p>
+
+<h2>这些局限引出了什么</h2>
+
+<p>了解这些局限，你就理解了为什么后来的研究往这些方向走：</p>
+
+<table>
+  <tr><th>局限</th><th>后续方向</th></tr>
+  <tr><td>盲从错误前提 + 偏见</td><td>Anthropic 的 <strong>Constitutional AI</strong>——给模型预置"宪法"式的原则</td></tr>
+  <tr><td>标注员 ≠ 全人类</td><td>更大规模、更多样化的标注团队和偏好数据</td></tr>
+  <tr><td>过度谨慎</td><td>更好的奖励函数设计，区分"安全"和"怂"</td></tr>
+  <tr><td>对抗性攻击</td><td>红队测试（Red Teaming）+ 对抗训练</td></tr>
+</table>
+
+<h2>从 InstructGPT 到 ChatGPT：中间隔了什么</h2>
+
+<p>InstructGPT 是 2022 年 3 月的论文，ChatGPT 是 2022 年 11 月发布的。中间 8 个月发生了什么？</p>
+
+<p>核心方法没变——还是 SFT → RM → PPO。区别在于：</p>
+
+<ul>
+  <li><strong>数据规模暴增</strong>：标注员数量、对话数据量远大于论文中的 1.3 万条</li>
+  <li><strong>对话格式优化</strong>：从"单轮指令"变成"多轮对话"，加了好记忆管理</li>
+  <li><strong>安全投入加大</strong>：大量红队测试 + 内容安全过滤 + 拒绝策略</li>
+  <li><strong>产品化打磨</strong>：从研究论文变成了几十亿人在用的产品</li>
+</ul>
+
+<p>换句话说，ChatGPT 不是对 InstructGPT 的推翻，而是同一套方法在大得多的规模上的工程化落地。</p>
+
+<hr>
+
+<h2>课程回顾：你现在知道什么</h2>
+
+<ol>
+  <li><strong>核心问题</strong>：大模型只学了"续写"，不是"听话"。更大的模型并不能解决这个问题。</li>
+  <li><strong>RLHF 三步</strong>：SFT（手把手教）→ RM（学会分辨好坏）→ PPO（自我进化但有刹车）</li>
+  <li><strong>关键结果</strong>：1.3B InstructGPT 在人类偏好上战胜 175B GPT-3——对齐比规模更重要</li>
+  <li><strong>核心局限</strong>：盲从错误前提、偏见未改善、过度谨慎、仍可被对抗攻击</li>
+  <li><strong>后续影响</strong>：同一套方法造就了 ChatGPT，也催生了 Constitutional AI 等改进方向</li>
+</ol>
+
+<hr>
+
+<h2>结课测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：InstructGPT "盲从错误前提"的根本原因是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 模型太小，推理能力不够</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 标注员故意训练它顺从错误指令</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. RM 训练数据中的高分回答都是帮用户完成任务的，不是纠正用户的</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. PPO 算法有 bug</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：InstructGPT 和 ChatGPT 的关系是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 完全不同的两套方法</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. ChatGPT 替代了 InstructGPT，用了更新的方法</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. ChatGPT 是 InstructGPT 同一套方法（RLHF）在大规模上的工程化落地</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. InstructGPT 是 ChatGPT 的失败版本</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：为什么 RLHF 没有改善模型在偏见测试上的表现？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 标注员故意标注了偏见数据</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. PPO 不支持偏见纠正</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. RLHF 教了模型"听话"和"有用"，但没有专门教它"公平"</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 偏见数据太少，模型学不到</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://openai.com/blog/chatgpt" target="_blank">ChatGPT 官方博客 (2022.11)</a> · <a href="https://arxiv.org/abs/2212.08073" target="_blank">Constitutional AI 论文</a></p>
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a> · <a href="../RESOURCES.md">资源清单</a></p>
+  <p style="margin-top:1rem;">这是本课程最后一课。对整篇论文还有疑问的，随时问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0004-ppo-optimization.html">← 第 4 课：PPO 详解</a></span>
+  <span></span>
+</nav>
+
+</body>
+</html>

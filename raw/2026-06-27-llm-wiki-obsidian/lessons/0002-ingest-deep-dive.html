@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课：Ingest 深度 — 高质量摄入与质量控制</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 2 课：Ingest 深度</h1>
+<p><strong>主题：</strong>高质量摄入 — 从"能跑通"到"跑得好"<br>
+<strong>预计时间：</strong>12 分钟<br>
+<strong>前置：</strong>已完成第 1 课，亲自做过一次 ingest</p>
+
+<hr>
+
+<h2>你已经知道了什么</h2>
+
+<p>上一课你走通了完整流程：保存源文件 → 告诉 Claude ingest → 看它自动编译。上节课后你 ingest 了 gstack，实打实地操作了一次。</p>
+
+<p>这节课回答后续问题：<strong>怎么让 ingest 的质量更高？</strong>不是"能跑通"，而是"跑得好"。</p>
+
+<h2>一次 ingest 到底发生了什么</h2>
+
+<p>以一个你 ingest 过的源文件为例，拆解每一步的<em>决策逻辑</em>：</p>
+
+<div class="highlight-box">
+  <strong>输入：</strong> raw/2026-06-24-gstack.md（一篇 ~450 行的 GitHub README）<br>
+  <strong>输出：</strong> wiki/agent-engineering/gstack.md + 2 篇级联更新 + index + log
+</div>
+
+<p>看看每个决策点：</p>
+
+<table>
+  <tr><th>步骤</th><th>Claude 做的事</th><th>为什么这样</th></tr>
+  <tr>
+    <td>① 读源</td>
+    <td>通读全文，提取核心论点、关键概念</td>
+    <td>不是逐字翻译——是<strong>提炼</strong>。450 行的 README 压缩成 ~80 行的 wiki 文章</td>
+  </tr>
+  <tr>
+    <td>② 判归属</td>
+    <td>决定放入 <code>agent-engineering/</code>，新建文章</td>
+    <td>判断依据：gstack 的核心是"角色化 Agent + 结构化流程"，属于 Agent 工程方法论，不是 LLM 底层研究也不是通用技巧</td>
+  </tr>
+  <tr>
+    <td>③ 写文章</td>
+    <td>Overview → Sprint 流程 → 核心 Specialists → 设计理念</td>
+    <td>不是原文结构的复制，而是按 wiki 读者的需要重新组织。原文是安装指南 + 功能介绍，wiki 文章是<strong>概念地图</strong></td>
+  </tr>
+  <tr>
+    <td>④ 级联</td>
+    <td>更新了 building-effective-agents 和 twelve-factor-agents</td>
+    <td>因为 gstack 是这两篇原则文章的具体工具实现，读者看完原则应该知道有这个工具</td>
+  </tr>
+  <tr>
+    <td>⑤ 索引</td>
+    <td>在 index 的 agent-engineering 下加一行</td>
+    <td>一行总结 + 日期，未来 query 时 LLM 靠这个定位文章</td>
+  </tr>
+  <tr>
+    <td>⑥ 日志</td>
+    <td>记录 ingest 操作 + 级联列表</td>
+    <td>可追溯：谁在什么时候因为什么原因改了什么</td>
+  </tr>
+</table>
+
+<div class="info-box">
+  <span class="label">关键认知</span><br>
+  Ingest 的本质不是"存档"，而是<strong>编译</strong>。就像编译器把源代码变成可执行文件，ingest 把原始资料变成可检索、可关联、可复利的知识单元。
+</div>
+
+<h2>质量控制：你的角色是编辑</h2>
+
+<p>第 1 课说过"LLM 出初稿，你审阅，它修正"。具体怎么做？四个检查点：</p>
+
+<h3>检查点 1：归属对不对？</h3>
+
+<p>LLM 判断文章应该放在哪个 topic 下，有时会放错。看几个边界案例：</p>
+
+<table>
+  <tr><th>文章主题</th><th>可能放哪</th><th>判断依据</th></tr>
+  <tr><td>一篇关于 LLM prompt 技巧的文章</td><td><code>llm-engineering/</code></td><td>实操技巧 → 工程类。如果讲的是 prompt 的<em>原理</em>则可能放 llm-research/</td></tr>
+  <tr><td>一篇 MLOps 实践指南</td><td>新建 <code>ml-engineering/</code></td><td>和现有 topic 都不匹配，应该新建</td></tr>
+  <tr><td>一篇 OpenAI 的 Agent API 更新</td><td>合并到已有文章</td><td>如果 wiki 里已经有讲 Agent API 的文章，应该合并而不是新建</td></tr>
+</table>
+
+<p>发现放错？直接说：<em>"这篇文章不应该放 llm-engineering，应该放 agent-engineering"</em>。</p>
+
+<h3>检查点 2：该新建还是该合并？</h3>
+
+<p>这是 ingest 最难的决定。经验法则：</p>
+
+<div class="highlight-box">
+  <strong>相同核心论点 → 合并。</strong> 新文章只是在已有论点上加了新证据或新角度。<br>
+  <strong>不同核心论点 → 新建。</strong> 新文章讲的是和已有内容本质上不同的事情。<br>
+  <strong>拿不准 → 新建，加 See Also。</strong> 合并容易丢失细节，拆开以后还能再合。
+</div>
+
+<p>例如 gstack：wiki 里已有 Building Effective Agents（讲<em>该用什么模式</em>）和 12-Factor Agents（讲<em>代码怎么写</em>），gstack 讲的是<em>用角色化 skills 实现这些原则</em>——核心论点不同，应该新建。</p>
+
+<h3>检查点 3：级联范围合适吗？</h3>
+
+<p>一次 ingest 不该沉默地改 20 个文件。如果 LLM 想级联更新一篇文章，问自己：</p>
+
+<ul>
+  <li>这篇文章的读者，看完后会不会自然想问"那有什么工具能用"？→ 应该加交叉引用</li>
+  <li>新文章是不是纠正或更新了旧文章中的某个说法？→ 应该更新旧文章</li>
+  <li>只是"这俩都提到了 LLM"这种弱关联？→ <strong>不该级联</strong></li>
+</ul>
+
+<p>发现过度级联？说：<em>"不要改 A 和 B，只更新 C 就够了"</em>。</p>
+
+<h3>检查点 4：摘要准确吗？</h3>
+
+<p>看 wiki 文章的三段式：Overview 有没有抓住核心论点？Body 是不是按概念组织的（而非按原文顺序）？See Also 是不是指向了真正相关的文章？</p>
+
+<p>最有效的反馈格式：<em>"Overview 第 X 句不准确，原文的意思是 Y"</em>——精确、可操作。</p>
+
+<h2>源文件质量：喂进去的东西决定出来的东西</h2>
+
+<p>源文件的格式直接影响 ingest 质量。你的 <code>raw/2026-06-24-gstack.md</code> 有 YAML frontmatter（title、source、author、tags），很好。对比：</p>
+
+<table>
+  <tr><th></th><th>好</th><th>差</th></tr>
+  <tr><td>文件名</td><td><code>2026-06-24-gstack.md</code></td><td><code>article.md</code></td></tr>
+  <tr><td>元数据</td><td>有 title、source、published 日期</td><td>无元数据，纯正文</td></tr>
+  <tr><td>内容</td><td>完整、格式良好的 markdown</td><td>直接复制粘贴的富文本，格式混乱</td></tr>
+</table>
+
+<p>好的元数据让 LLM 知道：这篇文章是谁写的、什么时候发表的、从哪里来的——这些信息直接进入 wiki 文章的 Sources 字段。</p>
+
+<div class="info-box">
+  <span class="label">小技巧</span><br>
+  用 Obsidian Web Clipper 剪藏网页时，它会自动生成 YAML frontmatter（title、source、date）。剪完后检查一下：tags 有没有写对？文件名要不要改？花 30 秒整理，ingest 质量提升一个档次。
+</div>
+
+<h2>什么时候不该 ingest</h2>
+
+<p>不是每篇文章都值得进 wiki。三不原则：</p>
+
+<ul>
+  <li><strong>太短不够</strong>——一篇 200 字的新闻摘要，没有独立论点 → 不值得</li>
+  <li><strong>太浅不够</strong>——泛泛的 AI 科普文章，你的 wiki 里已经有更好的来源 → 不值得</li>
+  <li><strong>太偏不够</strong>——讲的是你完全不关心的领域，只是随手存的 → 不值得</li>
+</ul>
+
+<p>好的 ingest 对象：有独立观点、有具体内容、和你的 wiki 已有主题相关。</p>
+
+<hr>
+
+<h2>自检</h2>
+
+<div class="quiz-block">
+  <h4>问题 1/3：LLM 决定"新建文章"还是"合并到已有文章"的核心依据是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">A. 新文章的长度——超过 1000 字就新建，否则合并</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">B. 源文件的日期——比已有文章新的就单独建</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">C. 核心论点——和已有文章讲的是否本质上是同一件事</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">D. raw/ 目录位置——和已有文章同一目录就合并</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz-block">
+  <h4>问题 2/3：什么样的源文件是"高质量"的？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">A. 来自知名网站、有大量读者评论的文章</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">B. 字数越多越好，信息量越大越好</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">C. 有独立观点、有具体内容、元数据完整、和 wiki 已有主题相关</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">D. 任何你在网上看到觉得有意思的都应该 ingest</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz-block">
+  <h4>问题 3/3：发现 ingest 结果有问题时，最有效的反馈方式是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [true, false, false, false])">A. 精确指出哪一句不对，解释正确的意思</button></li>
+    <li><button onclick="checkQuiz(this, [true, false, false, false])">B. 删除，重新来一遍</button></li>
+    <li><button onclick="checkQuiz(this, [true, false, false, false])">C. 自己手动修改 wiki 文章</button></li>
+    <li><button onclick="checkQuiz(this, [true, false, false, false])">D. 等下次 lint 时让 LLM 自己发现</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<hr>
+
+<h2>今日任务</h2>
+
+<div class="practice-task">
+  <h4>🎯 做一次"有意识"的 ingest</h4>
+  <p>找一篇你想保存的内容，这次不只是走流程，而是<strong>在每个检查点停下来看一眼</strong>：</p>
+  <ol>
+    <li><strong>准备源文件：</strong>确保有 title、source、date 元数据。文件名按 <code>YYYY-MM-DD-slug.md</code> 格式。</li>
+    <li><strong>自己先想：</strong>这篇文章应该放哪个 topic？应该新建还是合并？会波及哪些已有文章？</li>
+    <li><strong>告诉 Claude ingest。</strong></li>
+    <li><strong>对照检查：</strong>LLM 的归属判断和你的一致吗？不一致的话，谁的判断更好？</li>
+    <li><strong>至少给一条反馈。</strong>不管是纠正一个错误，还是要求调整摘要措辞。养成"编辑"的习惯。</li>
+  </ol>
+  <p>完成后，你应该能感觉到和第一次"蒙眼走流程"的区别——这次你是<strong>有意识的编辑</strong>。</p>
+</div>
+
+<hr>
+
+<h2>下节课预告</h2>
+
+<p>Ingest 让知识进来。Query 让知识被用上。但怎么提出一个好问题？怎么让 LLM 不只是"回答"而是"发现"？下一课：<strong>Query 的艺术——让 wiki 发挥真正的价值。</strong></p>
+
+<div class="nav-links">
+  <a href="0001-daily-workflow-loop.html">← 上一课</a>
+  <a href="0003-query-deep-dive.html">下一课 →</a>
+</div>
+
+<div class="footer-info">
+  <p><strong>有不懂的？</strong> 直接在 Claude Code 里问我。特别是：如果你 ingest 了一篇文章，LLM 的归属判断和你不一样——告诉我，我们讨论为什么。</p>
+  <p><strong>延伸阅读：</strong> 重读 <a href="../../../wiki/knowledge-management/llm-wiki.md">LLM Wiki 文章</a> 的 "Operations" 部分，这次带"我已经操作过两次"的眼光看。</p>
+</div>
+
+<script>
+function checkQuiz(btn, answers) {
+  const block = btn.closest('.quiz-block');
+  const feedback = block.querySelector('.quiz-feedback');
+  const allBtns = block.querySelectorAll('button');
+  const idx = Array.from(allBtns).indexOf(btn);
+  const correct = answers[idx];
+  allBtns.forEach(b => { b.className = ''; b.disabled = true; });
+  if (correct) {
+    btn.classList.add('reveal-correct');
+    feedback.className = 'quiz-feedback correct show';
+    feedback.textContent = '✅ 正确！';
+  } else {
+    btn.classList.add('reveal-wrong');
+    answers.forEach((a, i) => { if (a) allBtns[i].classList.add('reveal-correct'); });
+    feedback.className = 'quiz-feedback wrong show';
+    feedback.textContent = '❌ 正确答案是 ' + 'ABCD'[answers.indexOf(true)] + '。';
+  }
+}
+</script>
+
+</body>
+</html>

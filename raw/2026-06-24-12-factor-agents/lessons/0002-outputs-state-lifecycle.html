@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课：Factor 4-7 — 输出、状态、生命周期与人类交互</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 2 课：Factor 4-7</h1>
+<p>上节课讲了 Agent 的本质是确定性代码+LLM。这节课讲四个 Factor，都是关于<strong>确定性代码怎么和 LLM 配合</strong>。</p>
+
+<hr>
+
+<h2>Factor 4：工具就是结构化输出</h2>
+
+<p>别把"工具调用"想得太神秘。本质上就是：<strong>让 LLM 输出符合某个 schema 的 JSON，然后你的代码根据 JSON 做事情。</strong></p>
+
+<pre>
+假设你有两个"工具"：CreateIssue 和 SearchIssues
+
+class CreateIssue:
+  intent: "create_issue"
+  issue: {
+    title: str,
+    description: str,
+    team_id: str,
+    assignee_id: str
+  }
+
+class SearchIssues:
+  intent: "search_issues"
+  query: str
+  what_youre_looking_for: str
+</pre>
+
+<p>流程三步：</p>
+
+<ol style="padding-left:1.5rem;margin:0.6rem 0">
+  <li>LLM 输出结构化 JSON（比如 intent: "search_issues"）</li>
+  <li>确定性代码根据 intent 执行对应的操作</li>
+  <li>结果塞回上下文窗口</li>
+</ol>
+
+<div class="highlight-box">
+<strong>关键洞察：</strong>LLM 决定了"做什么"，但<strong>你的代码控制怎么做</strong>。LLM 说 create_issue，不代表你必须立刻去调 Jira API——你可以先拿去给人类审批，可以在测试环境跑一遍，可以检查参数合法性。
+</div>
+
+<p>这跟 Factor 8（掌控控制流）是天然搭配——"工具调用"不仅是"调个函数返回结果"，而是可以在 switch 语句里做任何事。</p>
+
+<h2>Factor 5：统一执行状态和业务状态</h2>
+
+<p>很多系统喜欢分两层：</p>
+
+<table>
+  <tr><th>执行状态</th><td>当前步、下一步、等待中、重试次数……</td></tr>
+  <tr><th>业务状态</th><td>Agent 实际做了什么事（工具调用列表、结果、消息）</td></tr>
+</table>
+
+<p>Dex 的建议：<strong>尽量合并。</strong></p>
+
+<p>为什么？如果你把执行状态也编码进上下文窗口的事件流里——"当前步"就是上下文里最后一条事件的类型，"等待中"就是最后一条是 human_input_requested——那你就有了唯一的数据源。</p>
+
+<pre>
+Thread = [事件1, 事件2, 事件3, ...]
+
+所有状态都在这个列表里：
+  - 最后一条事件的类型 = 当前步骤
+  - 事件数量 = 执行进度
+  - 事件内容 = 业务数据
+</pre>
+
+<p>好处：</p>
+<ul>
+  <li><strong>序列化：</strong>整个 Thread 可以直接存数据库，pause/resume 零成本</li>
+  <li><strong>调试：</strong>完整历史在一个地方，一眼看到发生了什么</li>
+  <li><strong>分叉：</strong>复制 Thread 的子集就能创建一个新执行路径</li>
+  <li><strong>可观测：</strong>Thread 转成 Markdown 就是一个人类可读的对话记录</li>
+</ul>
+
+<h2>Factor 6：启动/暂停/恢复——简单 API</h2>
+
+<p>Agent 就是程序。程序应该能启动、查询状态、暂停、恢复。</p>
+
+<pre>
+  launch(thread_id, event)
+       │
+       ▼
+  ┌─────────┐    暂停（等人类/等 webhook）
+  │  Agent   │ ──→ save_state(thread) → break
+  │  运行中  │
+  └─────────┘
+       │
+       │  webhook 回调
+       ▼
+  load_state(thread_id) → 继续循环
+</pre>
+
+<p>暂停不仅是"等长时间任务完成"，更重要的是：<strong>在 LLM 选定工具之后、执行工具之前暂停</strong>。这样你可以：</p>
+<ul>
+  <li>审查 LLM 打算调什么工具、参数是什么</li>
+  <li>人类审批高风险操作（部署生产、发邮件、改数据库）</li>
+  <li>不需要让进程在内存里 sleep——存数据库，随时恢复</li>
+</ul>
+
+<div class="info-box">
+<span class="label">和 Building Effective Agents 的护栏有什么不同？</span>
+<p>Anthropic 说"Agent 需要护栏"，12-Factor 告诉你护栏怎么实现——在 switch 语句里，部署类的 intent 走审批流程，break 循环；查询类的 intent 直接执行，continue 循环。都在你自己的代码里。</p>
+</div>
+
+<h2>Factor 7：人类交互就是另一种工具调用</h2>
+
+<p>Dex 发现了一个有意思的优化：让 LLM <strong>始终</strong>输出 JSON，把"和人类说话"也当成一种工具调用。</p>
+
+<p>标准模式：LLM 输出纯文本（"你好，需要帮忙吗？"）或 JSON（工具调用）——第一个 token 就决定了。这个二元选择给了第一个 token 巨大的压力。</p>
+
+<p>12-Factor 模式：LLM 总是输出 JSON，聊天也是一种 intent：</p>
+
+<pre>
+class RequestHumanInput:
+  intent: "request_human_input"
+  question: "生产部署 v1.2.3，确认继续？"
+  context: "这将影响所有在线用户"
+  options: {
+    urgency: "high",
+    format: "yes_no"
+  }
+</pre>
+
+<p>然后你的 switch 语句：</p>
+
+<pre>
+if nextStep.intent == 'request_human_input':
+    thread.events.append(nextStep)
+    thread_id = await save_state(thread)
+    await send_slack_message(nextStep)  // 发到 Slack
+    break  // 暂停循环，等人回复
+</pre>
+
+<p>人类在 Slack 里回复 → webhook 触发 → load_state → 把回复追加到 Thread → 继续循环。</p>
+
+<p>好处：</p>
+<ul>
+  <li><strong>多人协作：</strong>可以追踪多个不同人类的输入</li>
+  <li><strong>外循环 Agent：</strong>Agent 可以主动找人，而不是只等人找它（cron 触发 → Agent 运行 → 遇到问题 → 找人审批）</li>
+  <li><strong>Agent↔Agent：</strong>同一个抽象也支持 Agent 之间互调</li>
+</ul>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+<h4>第 1 题：Factor 4 说"工具就是结构化输出"，核心含义是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q1', this, false)">A. LLM 直接调用外部 API</button></li>
+  <li><button onclick="checkQuiz('q1', this, true)">B. 工具调用 = LLM 输出 schema 化的 JSON，确定性代码执行，二者分离</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">C. 必须用框架提供的工具注册机制</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">D. 工具只能用 OpenAI 的 function calling 格式</button></li>
+</ul>
+<div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+<h4>第 2 题：Factor 5 "统一状态"建议把执行状态和业务状态合并——怎么做？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q2', this, false)">A. 用两个独立的数据库分别管理</button></li>
+  <li><button onclick="checkQuiz('q2', this, true)">B. 把执行状态编码进上下文窗口的事件流里，Thread 就是唯一的数据源</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">C. 完全放弃执行状态，只保留业务状态</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">D. 使用框架内置的状态管理，不要自己实现</button></li>
+</ul>
+<div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+<h4>第 3 题：Factor 7 "用工具调用联系人类"的一个关键好处是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q3', this, false)">A. 完全替代所有人工客服</button></li>
+  <li><button onclick="checkQuiz('q3', this, true)">B. Agent 可以主动找人审批，支持"外循环"——Agent 由事件触发，运行中随时暂停等人</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">C. 人类不需要参与 Agent 的工作流</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">D. 降低 LLM API 调用成本</button></li>
+</ul>
+<div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz4">
+<h4>第 4 题：Factor 6 强调在哪个时间点暂停 Agent 最重要？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q4', this, false)">A. Agent 完全跑完之后</button></li>
+  <li><button onclick="checkQuiz('q4', this, true)">B. LLM 选定了工具但<strong>还没执行</strong>的时候——可以审批、审查、拦截</button></li>
+  <li><button onclick="checkQuiz('q4', this, false)">C. 只有报错的时候才暂停</button></li>
+  <li><button onclick="checkQuiz('q4', this, false)">D. 每次 LLM 调用前都暂停</button></li>
+</ul>
+<div class="quiz-feedback" id="q4-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://github.com/humanlayer/12-factor-agents" target="_blank">12-Factor Agents — humanlayer</a></p>
+  <p><strong>阅读：</strong><a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-04-tools-are-structured-outputs.md" target="_blank">Factor 4</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-05-unify-execution-state.md" target="_blank">Factor 5</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-06-launch-pause-resume.md" target="_blank">Factor 6</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-07-contact-humans-with-tools.md" target="_blank">Factor 7</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0001-core-philosophy.html">← 第 1 课：核心心态 + Factor 1-3</a></span>
+  <span>下一课：Factor 8-10 + 13 →</span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：RAG 论文全景 — 让模型学会"查资料"</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：RAG 论文全景概览</h1>
+<p><strong>论文：</strong><em>Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</em><br>
+<strong>作者：</strong>Patrick Lewis, Ethan Perez 等（Facebook AI Research）<br>
+<strong>发表时间：</strong>2020 年 5 月 · <strong>论文编号：</strong>arXiv:2005.11401</p>
+
+<hr>
+
+<h2>从你已经知道的开始</h2>
+
+<p>GPT-3 学完你知道：它靠预训练时吃进去的海量文本"记住"了世界知识。但问题是：</p>
+
+<blockquote>
+<strong>GPT-3 的知识冻结在训练完成的那一刻。</strong><br>
+它不知道 2020 年 6 月之后发生了什么。<br>
+它也不知道你公司内部的文档里写了什么。<br>
+如果你问它一个它没见过的冷门事实，它会<strong>自己编一个</strong>。
+</blockquote>
+
+<p>InstructGPT 的 RLHF 让回答变好听了，但没有解决"知识从哪里来"的问题——模型仍然只能靠自己脑子里的记忆。</p>
+
+<p>RAG 就是来解决这个的。</p>
+
+<h2>核心思想：给模型配一个"查资料的助手"</h2>
+
+<div class="highlight-box">
+<strong>RAG = 检索器 + 生成器</strong><br>
+检索器负责去知识库里找相关资料，生成器负责读取资料后写出回答。<br>
+模型不再只靠自己的记忆——它可以<strong>现场查资料</strong>。
+</div>
+
+<p>打个比方：</p>
+
+<table>
+  <tr><th></th><th>GPT-3</th><th>RAG</th></tr>
+  <tr><td>像什么</td><td>一个闭卷考试的学生</td><td>一个开卷考试的学生</td></tr>
+  <tr><td>信息来源</td><td>全靠脑子里的记忆</td><td>可以翻 Wikipedia</td></tr>
+  <tr><td>答不上来时</td><td>瞎编一个</td><td>查一下再回答</td></tr>
+  <tr><td>知识的时效性</td><td>冻结在训练时</td><td>换知识库就能更新</td></tr>
+</table>
+
+<h2>RAG 的两个关键概念</h2>
+
+<h3>参数记忆 vs 非参数记忆</h3>
+
+<p>论文用这对概念来区分两种知识存储方式：</p>
+
+<pre>
+参数记忆（Parametric Memory）
+  = 模型参数里"记住"的知识
+  = GPT-3 的 175B 参数，相当于把知识编码进了神经网络的权重
+  = 优点：快，无需额外查询
+  = 缺点：更新需要重新训练，不透明
+
+非参数记忆（Non-Parametric Memory）
+  = 外部知识库（论文用的是 Wikipedia）
+  = 检索器可以随时查询，不用重新训练模型
+  = 优点：可随时更新，可追溯来源
+  = 缺点：多了查询这一步
+</pre>
+
+<div class="info-box">
+<span class="label">关键洞察</span>
+<p>别被"参数/非参数"这个名字吓到。简单理解：<strong>参数记忆 = 脑子里的知识，非参数记忆 = 可以随时翻的书。</strong>RAG 的创新在于把两者结合成一套系统。</p>
+</div>
+
+<h2>RAG 怎么工作</h2>
+
+<p>分三步，非常直观：</p>
+
+<pre>
+用户提问: "2022 年世界杯冠军是谁？"
+         │
+         ▼
+① 检索（Retrieve）
+   把问题转成向量 → 在 Wikipedia 向量库里搜 → 找到最相关的 5 段文档
+   结果: "2022 年 FIFA 世界杯决赛..."、
+        "阿根廷国家足球队..."、
+        "利昂内尔·梅西..."
+         │
+         ▼
+② 拼接（Concatenate）
+   把问题 + 5 段文档拼在一起:
+   "问题: 2022 年世界杯冠军是谁？
+    参考资料:
+    [1] 2022 年 FIFA 世界杯决赛...
+    [2] 阿根廷国家足球队...
+    [3] 利昂内尔·梅西..."
+         │
+         ▼
+③ 生成（Generate）
+   BART 模型读上述全部内容 → 写出回答:
+   "2022 年世界杯冠军是阿根廷队，他们在决赛中击败了法国队。"
+</pre>
+
+<h2>为什么 RAG 重要</h2>
+
+<p>这解决了 GPT-3 的三个核心痛点：</p>
+
+<ul>
+  <li><strong>幻觉减少了</strong>：有外部文档做支撑，模型不会凭空编造</li>
+  <li><strong>知识可更新</strong>：换一个更新的 Wikipedia 索引，模型马上就能回答新问题了，不用重新训练</li>
+  <li><strong>来源可追溯</strong>：生成的每个回答都能追溯到具体引用了哪段文档</li>
+</ul>
+
+<h2>RAG 在两篇论文叙事中的位置</h2>
+
+<pre>
+GPT-3 (2020.5)       RAG (2020.5)         InstructGPT (2022.3)
+─────────────────────────────────────────────────────────────
+解决了:              解决了:              解决了:
+"模型能自己           "模型可以             "模型能听
+ 完成任务"            查外部知识"           懂人话并好好回答"
+
+参数记忆的巅峰        引入非参数记忆        让参数记忆的方向对齐用户
+</pre>
+
+<p>值得注意的是：RAG 和 GPT-3 <strong>在同一个月发表</strong>。两条路线同时推进——一条把模型做大、一条给模型接知识库。今天的企业应用中，两者经常组合使用。</p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：RAG 的"非参数记忆"指的是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 模型参数里存储的知识</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 标注员写下的示范数据</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 外部知识库（如 Wikipedia），可随时查询和更新</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 模型训练时使用的优化器参数</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：GPT-3 和 RAG 最核心的区别是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. GPT-3 更大，RAG 更准</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. GPT-3 用 RLHF，RAG 不用</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. GPT-3 全靠脑内记忆回答，RAG 去外部知识库查资料再回答</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. GPT-3 能翻译，RAG 不能</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：RAG 解决的核心痛点是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 模型不够大</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">B. 模型的知识冻结在训练时，无法更新，且容易编造</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">C. 模型生成速度太慢</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. RLHF 训练太贵</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://huggingface.co/docs/transformers/model_doc/rag" target="_blank">HuggingFace RAG 文档</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span></span>
+  <span>下一课：检索器 — 怎么找到相关资料 →</span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 — GPT-3 学习</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>术语表</h1>
+<p>GPT-3 论文中的核心术语。已学过的术语（SFT、RLHF、对齐等）此处不重复，见 <a href="../../instructgpt-paper/reference/glossary.html">InstructGPT 术语表</a>。</p>
+
+<hr>
+
+<div class="glossary-entry">
+  <div class="term">少样本学习 <span class="en">Few-Shot Learning</span></div>
+  <div class="definition">给模型看几个示例（不更新参数），它就能完成同类新任务。GPT-3 的核心创新——在 prompt 里给 10-50 个例子，模型"临时学会"任务。</div>
+  <div class="avoid">避免：小样本学习（旧译名，很少用）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">零样本 <span class="en">Zero-Shot</span></div>
+  <div class="definition">只给任务描述，不给任何示例。比如直接说"翻译成英文：你好"。模型靠预训练中学到的知识直接完成。</div>
+  <div class="avoid">避免：零次学习</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">单样本 <span class="en">One-Shot</span></div>
+  <div class="definition">给 1 个示例加任务描述。介于 zero-shot 和 few-shot 之间。</div>
+  <div class="avoid">避免：一次学习</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">上下文学习 <span class="en">In-Context Learning</span></div>
+  <div class="definition">模型通过 prompt 中给的示例来临时适应任务，不需要更新参数。是 zero-shot / one-shot / few-shot 的统称。背后的机制至今仍是活跃研究课题。</div>
+  <div class="avoid">避免：提示学习（容易和 prompt learning 混淆）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">涌现能力 <span class="en">Emergent Abilities</span></div>
+  <div class="definition">某些能力在模型参数小于某个阈值时几乎不存在，超过阈值后突然出现。不是线性增长，而是跳跃式的。GPT-3 论文是最早大规模观察到这个现象的工作之一。</div>
+  <div class="avoid">避免：突发能力（不准确）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">自回归语言模型 <span class="en">Autoregressive Language Model</span></div>
+  <div class="definition">从左到右逐个生成 token 的语言模型。GPT 系列都是自回归模型——看到前面的词，预测下一个词。</div>
+  <div class="avoid">避免：自回归模型（可以简写）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">数据污染 <span class="en">Data Contamination / Benchmark Contamination</span></div>
+  <div class="definition">训练数据中不小心包含测试数据。GPT-3 在互联网文本上训练，某些测试集的题目可能已经出现在训练数据里，导致"作弊"嫌疑。论文专门讨论了这个问题。</div>
+  <div class="avoid">避免：数据泄露（不准确，这个通常指安全问题）</div>
+</div>
+
+<hr>
+
+<div class="footer-info">
+  <p>术语表会随课程进展持续更新。</p>
+  <p><a href="../lessons/0001-gpt3-overview.html">→ 回到第 1 课</a></p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：完整地图 — 从理论到实践的闭环</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：从理论到实践的完整地图</h1>
+<p>四份材料全部学完。这最后一课把它们串成一张完整的地图——从"模型为什么能思考"到"怎么把它变成可用的系统"。</p>
+
+<hr>
+
+<h2>四份材料回顾</h2>
+
+<table>
+  <tr><th></th><th>材料</th><th>回答的问题</th><th>层次</th></tr>
+  <tr><td>1</td><td>GPT-3</td><td>模型的能力从哪来？</td><td>底座</td></tr>
+  <tr><td>2</td><td>RAG</td><td>模型的知识从哪来？</td><td>知识</td></tr>
+  <tr><td>3</td><td>InstructGPT</td><td>模型怎么知道对错？</td><td>对齐</td></tr>
+  <tr><td>4</td><td>Building Effective Agents</td><td>怎么把模型组合成系统？</td><td>工程</td></tr>
+</table>
+
+<h2>一条完整的流水线</h2>
+
+<pre>
+                    用户需求
+                       │
+┌──────────────────────┼──────────────────────┐
+│ 第 1 层：底座                                 │
+│ GPT-3 提供"大脑"——175B 参数、上下文学习、     │
+│ 涌现能力。这是地基，一切上层都建在它上面。     │
+├──────────────────────────────────────────────┤
+│ 第 2 层：知识                                 │
+│ RAG 给大脑接了"图书馆"——非参数记忆、          │
+│ 双编码器检索、知识可随时更新。                 │
+│ 至此模型有了"知道"的能力。                     │
+├──────────────────────────────────────────────┤
+│ 第 3 层：对齐                                 │
+│ InstructGPT 教大脑"怎么做才是对的"——          │
+│ SFT 示范 + RM 排序 + PPO 优化 + KL 刹车。     │
+│ 至此模型有了"判断"的能力。                     │
+├──────────────────────────────────────────────┤
+│ 第 4 层：工程                                 │
+│ Building Effective Agents 把前三层组合成系统： │
+│ 增强型 LLM（检索+工具+记忆）→ Workflow 或      │
+│ Agent → 按需选模式 → 沙盒测试 → 上线。         │
+│ 至此模型变成了可用的产品。                     │
+└──────────────────────────────────────────────┘
+</pre>
+
+<h2>一个实际案例：企业客服 Agent</h2>
+
+<p>用四层框架拆解一个真实的 Agent 系统：</p>
+
+<pre>
+第 1 层：底座（GPT-3）
+  → 选一个预训练大模型（GPT-4 / Claude / DeepSeek）
+  → 它有基础的上下文学习和推理能力
+
+第 2 层：知识（RAG）
+  → 把公司产品文档、历史工单向量化
+  → 用户问"怎么退货"→ 检索相关文档 → 基于文档回答
+
+第 3 层：对齐（InstructGPT）
+  → 用 RLHF 训练，让模型：
+    - 拒绝回答"怎么攻击我们的系统"
+    - 对投诉用户保持礼貌
+    - 不确定时建议转人工
+
+第 4 层：工程（Building Effective Agents）
+  → 用路由模式：分类器判断"退款/技术支持/投诉"
+  → 退款走固定流程（提示链）
+  → 复杂技术问题用编排器动态分解
+  → 设护栏：退款金额 > 1000 元暂停，需要人工确认
+</pre>
+
+<h2>Agent 构建决策总图</h2>
+
+<pre>
+   我要解决一个问题
+        │
+        ▼
+   一个 prompt 够吗？ ──── 够 ──→ 直接用 prompt
+        │
+        不够
+        ▼
+   需要外部知识吗？ ──── 需要 ──→ 加 RAG（第 2 层）
+        │
+        ▼
+   需要对齐/安全吗？ ─── 需要 ──→ 加 RLHF（第 3 层）
+        │
+        ▼
+   需要多步执行吗？
+     │            │
+    固定步骤    不确定步骤
+     │            │
+  选 Workflow   选 Agent（第 4 层）
+  ┌─┴──────────┐
+  提示链  路由  并行化
+  编排器  评估器
+</pre>
+
+<h2>你现在的知识地图</h2>
+
+<p>从零基础走到现在，你手里有：</p>
+
+<ul>
+  <li><strong>3 篇核心论文</strong>：GPT-3、InstructGPT、RAG —— 覆盖了 LLM 应用的技术底座</li>
+  <li><strong>1 篇工程指南</strong>：Building Effective Agents —— 从理论到落地的实践手册</li>
+  <li><strong>1 套术语体系</strong>：涌现能力、上下文学习、RLHF、参数/非参数记忆、端到端训练、工作流 vs Agent、五种模式</li>
+</ul>
+
+<p>这已经足够你在工作中做出有依据的技术判断了——要什么组件、不要什么组件、先试什么、什么时候上 Agent。</p>
+
+<hr>
+
+<h2>结课测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：四份材料分别对应构建 Agent 系统的哪个层次？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 都是做同一件事的不同方法</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. GPT-3（能力底座）、RAG（知识层）、InstructGPT（对齐层）、指南（工程层）</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. 按发表时间排序，后一个替代前一个</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. RAG 是底座，GPT-3 是知识，InstructGPT 是工程</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：一个企业客服 Agent 需要 RAG 层的理由是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. RAG 让模型推理更快</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. 大模型没学过公司内部文档，RAG 让它能现场检索</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. RAG 是法律强制要求的</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. RAG 替代了所有训练环节</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：什么时候你不需要 Agent，用简单 Workflow 就够了？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 所有情况都应该用 Agent</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">B. 步骤固定、可预定义路径时——比如退款流程就是查单→验证→退款→通知</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">C. Agent 比 Workflow 更简单，优先用 Agent</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. Workflow 只适用于翻译任务</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p>四份材料的课程到此全部结束。</p>
+  <p style="margin-top:1rem;">有任何想深入的方向，随时开始。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0003-workflow-patterns-2.html">← 第 3 课：工作流模式（下）</a></span>
+  <span></span>
+</nav>
+
+</body>
+</html>

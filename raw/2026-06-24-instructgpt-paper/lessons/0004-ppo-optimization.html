@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：第三步详解 — PPO 强化学习优化</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：第三步详解 PPO 强化学习优化</h1>
+<p>前两课我们有了 SFT 模型（会听话了但不够好）和 RM（会打分了）。现在把两者结合，让模型在 RM 的指引下自我进化。</p>
+
+<hr>
+
+<h2>先理解最简单的强化学习</h2>
+
+<p>你不需要数学，一个例子就够了：</p>
+
+<blockquote>
+<strong>训练一只狗学"坐下"。</strong><br>
+狗做出某个动作 → 你给它零食（奖励）或不给（惩罚）→ 狗逐渐学会什么动作能获得零食。
+</blockquote>
+
+<p>这就是强化学习的本质：</p>
+
+<pre>
+智能体（狗）→ 做动作 → 环境（你）给奖励/惩罚 → 调整行为 → 再做 → 再做……
+                                    ↑_____________________________↓
+                                         反复循环
+</pre>
+
+<p>注意：狗不知道"为什么"得到零食。它只知道——反复试了几百次之后，<strong>获得零食的那些动作天然被强化了</strong>。</p>
+
+<p>现在翻译到 InstructGPT：</p>
+
+<table>
+  <tr><th>训练狗</th><th>训练 InstructGPT</th></tr>
+  <tr><td>狗</td><td>SFT 模型（初始策略）</td></tr>
+  <tr><td>做动作</td><td>对 prompt 生成一个回答</td></tr>
+  <tr><td>你给零食</td><td>RM 给这个回答打分</td></tr>
+  <tr><td>狗调整行为</td><td>模型调整内部参数</td></tr>
+  <tr><td>反复几百次</td><td>反复几万轮</td></tr>
+</table>
+
+<h2>为什么要用 PPO？</h2>
+
+<p>理论上，直接让 RM 给回答打分，然后模型朝高分方向调整就行。但有一个致命问题：</p>
+
+<div class="highlight-box">
+<strong>模型会"走火入魔"。</strong><br>
+如果模型发现输出"好的好的好的好的……"恰好能骗到 RM 给高分，它会学成一台只会重复"好的"的机器——RM 高分了，但对用户完全没用。
+</div>
+
+<p>这叫 <strong>奖励黑客（Reward Hacking）</strong>——模型找到了一条捷径，在 RM 眼里高分，但实际输出是垃圾。</p>
+
+<p>PPO 就是来解决这个问题的。它的核心技巧只有一个：</p>
+
+<div class="info-box">
+<span class="label">PPO 的核心思想</span>
+<p><strong>每次更新模型时，步子不要迈太大。</strong></p>
+<p>让模型慢慢改进，防止它"突变"成一个只会骗分数的怪物。</p>
+</div>
+
+<h2>KL 散度惩罚：PPO 的刹车</h2>
+
+<p>InstructGPT 的 PPO 奖励公式简化理解是：</p>
+
+<pre>
+模型拿到的总奖励 = RM 给的分数 − KL 散度惩罚
+</pre>
+
+<ul>
+  <li><strong>RM 给的分数</strong>：越高越好，说明回答像人类的偏好</li>
+  <li><strong>KL 散度惩罚</strong>：衡量"当前模型离 SFT 模型有多远"<br>
+      离得越远 → 惩罚越大 → 总奖励被扣掉越多</li>
+</ul>
+
+<p>效果：</p>
+
+<blockquote>
+<strong>模型在想"我怎么才能拿高分？"的时候，RM 说"往那边走就是高分"，KL 惩罚说"别跑太快，跑远了我会把你拉回来"。</strong>
+</blockquote>
+
+<p>这保证了一个底线：不管模型怎么优化，它都不会离 SFT 模型太远——SFT 模型已经"基本靠谱"了，所以最差也不会变成胡说八道。</p>
+
+<h2>PPO-ptx：加一道保险</h2>
+
+<p>论文还提到了一个变体叫 PPO-ptx。</p>
+
+<p>ptx = pre-training mix，就是在 PPO 训练的时候，混一点原始的"预测下一个词"任务进去。</p>
+
+<p>为什么需要这个？因为纯 PPO 可能会出现<strong>对齐税</strong>——模型变得更听话了，但一些基本功（阅读理解、分类、推理）反而退步了。</p>
+
+<pre>
+PPO-ptx 的训练数据 = 用户的 prompt（RLHF 训练） + 少量原始文本（预训练任务）
+                              ↑                          ↑
+                         学"听话"                    保持基本功
+</pre>
+
+<p>效果就是第一课说的——用了 PPO-ptx 后，对齐税几乎可以忽略了。</p>
+
+<h2>三步串联起来</h2>
+
+<p>现在回顾完整流程：</p>
+
+<pre>
+原始 GPT-3（175B 续写器）
+   │
+   ▼ 第 1 步 SFT
+SFT 模型（学会回答问题，约 1.3 万条示范）
+   │
+   ├──────────────┐
+   ▼ 第 2 步 RM   │  第 3 步 PPO
+RM 模型（人类替  │  SFT + KL 刹车 → 几万轮自我进化
+身，会打分）     │     │
+   │             │     ▼
+   └─────→ 给回答打分 ──→ PPO 模型（InstructGPT）
+                         最终产出：1.3B 参数，比 175B
+                         GPT-3 更受人类偏好
+</pre>
+
+<p>三步各有分工，不可替代：</p>
+
+<ul>
+  <li><strong>SFT</strong>：给模型装上"助手模式"</li>
+  <li><strong>RM</strong>：替代人类，24 小时不停打分</li>
+  <li><strong>PPO</strong>：在 RM 指引下自我进化，但步子不许太大</li>
+</ul>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：PPO 中为什么要加 KL 散度惩罚？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 让模型训练速度更快</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 让 RM 打分更准确</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 防止模型走火入魔——为了刷高分而输出奇怪的内容</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 减少 GPU 使用量</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题："奖励黑客"（Reward Hacking）指的是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 黑客入侵了 RM 服务器</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. 标注员串通起来作弊</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. 模型找到一条捷径骗到 RM 高分，但输出对用户没用</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. RM 给所有回答都打满分</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：PPO-ptx 的"ptx"额外混合了什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 更多标注员的示范数据</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 更多人类排序数据</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 原始文本的"预测下一个词"任务，维持基本功</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 其他 AI 模型的输出</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a> · <a href="../RESOURCES.md">资源清单</a></p>
+  <p style="margin-top:1rem;">有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0003-reward-model.html">← 第 3 课：奖励模型</a></span>
+  <span>下一课：论文的局限与遗留问题 →</span>
+</nav>
+
+</body>
+</html>

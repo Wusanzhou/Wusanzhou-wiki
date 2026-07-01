@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课：模式匹配训练 — 从"知道"到"会用"</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 5 课：模式匹配训练</h1>
+<p>前四节课你学会了五种工作流模式。结业测试暴露了一个问题：<strong>知道有哪些模式，但面对具体场景时，选不准。</strong>这节课不教新知识，只做一件事——通过大量场景练习，让模式选择变成条件反射。</p>
+
+<hr>
+
+<h2>第一步：速记卡——五种模式一句话定义</h2>
+
+<p>先做一次快速检索练习。看左边，默念右边对应的是什么模式，然后点击展开验证。</p>
+
+<table>
+  <tr><th style="width:45%">触发条件</th><th>对应模式（点击展开）</th></tr>
+  <tr>
+    <td>任务能干净地拆成<strong>顺序步骤</strong>，每步输出是下步输入</td>
+    <td><span id="reveal1" style="display:none;font-weight:700;color:#8b0000">提示链（Prompt Chaining）</span><button onclick="document.getElementById('reveal1').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>输入有<strong>明显分类</strong>，不同类别需要不同处理</td>
+    <td><span id="reveal2" style="display:none;font-weight:700;color:#8b0000">路由（Routing）</span><button onclick="document.getElementById('reveal2').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>子任务<strong>互相独立</strong>，可以同时做</td>
+    <td><span id="reveal3a" style="display:none;font-weight:700;color:#8b0000">并行化-分段（Sectioning）</span><button onclick="document.getElementById('reveal3a').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>同一任务需要<strong>多视角</strong>提高置信度</td>
+    <td><span id="reveal3b" style="display:none;font-weight:700;color:#8b0000">并行化-投票（Voting）</span><button onclick="document.getElementById('reveal3b').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>子任务<strong>无法预知</strong>，需要动态分解</td>
+    <td><span id="reveal4" style="display:none;font-weight:700;color:#8b0000">编排器-工作者（Orchestrator-Workers）</span><button onclick="document.getElementById('reveal4').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>有<strong>明确评估标准</strong>，可以通过"生成→评价→改进"循环打磨</td>
+    <td><span id="reveal5" style="display:none;font-weight:700;color:#8b0000">评估器-优化器（Evaluator-Optimizer）</span><button onclick="document.getElementById('reveal5').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+  <tr>
+    <td>以上五种都不够，<strong>步骤数量和方向完全不可预测</strong></td>
+    <td><span id="reveal6" style="display:none;font-weight:700;color:#8b0000">Agent（自主智能体）</span><button onclick="document.getElementById('reveal6').style.display='inline';this.style.display='none'" style="font-family:inherit;cursor:pointer;border:1px solid #ccc;border-radius:4px;padding:0.2rem 0.6rem;background:#fff">点击验证</button></td>
+  </tr>
+</table>
+
+<hr>
+
+<h2>第二步：场景辨别——最容易混淆的四对</h2>
+
+<p>结业测试里你最需要加强的，是区分以下几对模式。每题选一个，错了看解释。</p>
+
+<!-- ===== 辨别 1: 提示链 vs 路由 ===== -->
+<div class="quiz-block" id="discrim1">
+<h4>辨别 1：提示链还是路由？</h4>
+<pre>
+客服系统收到用户消息"我要退款"。
+系统需要：①查询订单状态 ②验证是否在退款期内 ③执行退款 ④发通知。
+</pre>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('d1', this, true, '这就是提示链——四个步骤是固定顺序的：查→验→退→通知。每个请求都走同一条路，只是数据不同。<br><br><strong>路由</strong>的分叉在哪里？如果系统先判断"这是退款还是咨询还是投诉"，然后再分流——那才是路由。这个场景里没有分叉。')">A. 提示链</button></li>
+  <li><button onclick="checkDiscrim('d1', this, false, '再想想：所有退款请求走的是同一条路吗？有没有分叉？没有——查→验→退→通知，每个请求都一样。所以不是路由。')">B. 路由</button></li>
+</ul>
+<div class="quiz-feedback" id="d1-feedback"></div>
+</div>
+
+<!-- ===== 辨别 2: 评估器-优化器 vs 编排器-工作者 ===== -->
+<div class="quiz-block" id="discrim2">
+<h4>辨别 2：评估器-优化器还是编排器-工作者？</h4>
+<pre>
+你需要写一份给投资人的商业计划书。
+写完后，另一个 LLM 逐段审查：市场分析够不够扎实？财务预测合理吗？
+指出问题后，生成器修改，再审查，直到通过。
+</pre>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('d2', this, true, '正确。评估器-优化器的核心是<strong>同一个产出物反复打磨</strong>——生成→评价→改→再评价→直到通过。关键词是"逐段审查""修改后重新评估"。<br><br>如果是编排器-工作者，应该是一次性把计划书拆成"市场分析""财务预测""团队介绍"三个worker并行写，然后汇总——不会有"审查后回去改"的循环。')">A. 评估器-优化器</button></li>
+  <li><button onclick="checkDiscrim('d2', this, false, '编排器-工作者是<strong>分布式分解</strong>：一个任务拆成多个子任务并行做。但这个场景是"写完→审查→改→再审查"，是同一份文档反复打磨。关键区别：有没有"评估-反馈-修改"的循环？有，就是评估器-优化器。')">B. 编排器-工作者</button></li>
+</ul>
+<div class="quiz-feedback" id="d2-feedback"></div>
+</div>
+
+<!-- ===== 辨别 3: 编排器-工作者 vs Agent ===== -->
+<div class="quiz-block" id="discrim3">
+<h4>辨别 3：编排器-工作者还是 Agent？</h4>
+<pre>
+用户说："帮我分析一下为什么上个月华东区营收下降了15%。"
+系统需要：先查华东区销售数据→发现某个品类下滑严重→
+查那个品类的竞品动态→查用户反馈→形成分析报告。
+这个路径不是预先写死的——系统要根据数据里发现的东西决定下一步查什么。
+</pre>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('d3', this, false, '编排器-工作者适合"子任务不可预知但任务类型可知"的场景——比如"代码升级"你知道需要找哪些文件改，只是每个PR不同。<br><br>这个场景里，每一步查什么取决于上一步的发现——不是找文件，而是<strong>根据数据内容决定下一步行动</strong>。编排器难以提前规划所有可能的调查路径。')">A. 编排器-工作者</button></li>
+  <li><button onclick="checkDiscrim('d3', this, true, '对，这需要 Agent。关键区别：编排器是"动态拆任务，但拆完后执行路径就定了"；Agent 是"边走边看，每一步的结果决定下一步往哪走"。<br><br>这个场景里，发现"某个品类下滑严重"是不可预知的中途发现——系统需要据此临时决定"去查竞品动态"和"查用户反馈"。这是<strong>自主决策下一步</strong>，不是单纯的动态分解。')">B. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="d3-feedback"></div>
+</div>
+
+<!-- ===== 辨别 4: 评估器-优化器 vs Agent ===== -->
+<div class="quiz-block" id="discrim4">
+<h4>辨别 4：评估器-优化器还是 Agent？</h4>
+<pre>
+你要做一个"AI 辅助写专利"系统。
+用户描述发明 → AI 搜索现有专利→判断是否重复→如果不重复，起草申请→
+审查申请是否满足专利局要求→修改→再审查→提交。
+</pre>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('d4', this, false, '评估器-优化器只管"生成→评估→改进"这个循环，但它不会主动去搜索外部信息（现有专利）。这个场景包含了<strong>搜索→判断→起草→审查→修改</strong>多种不同类型的行动，不是单纯的迭代打磨。')">A. 评估器-优化器</button></li>
+  <li><button onclick="checkDiscrim('d4', this, true, '对，这需要 Agent。评估器-优化器只覆盖了"起草→审查→修改"这一段，但整个流程还包括：<br>① 搜索现有专利（工具调用）<br>② 判断是否重复（需要根据搜索结果做决策）<br>③ 决定要不要继续写<br><br>这些是 Agent 层面的自主决策——每一步做什么、做到什么程度，由模型自己根据中间结果判断。')">B. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="d4-feedback"></div>
+</div>
+
+<script>
+function checkDiscrim(qid, btn, isCorrect, explanation) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  feedback.innerHTML = isCorrect ? '✓ 正确！<br><br>' + explanation : '✗ 不对。<br><br>' + explanation;
+  feedback.className = 'quiz-feedback ' + (isCorrect ? 'correct' : 'wrong') + ' show';
+}
+</script>
+
+<hr>
+
+<h2>第三步：核心边界——Workflow 还是 Agent？</h2>
+
+<p>这是整个课程最难判断的边界。下面这张表是一个便携的判断工具：</p>
+
+<table>
+  <tr><th>判断维度</th><th>用 Workflow（五种模式）</th><th>用 Agent</th></tr>
+  <tr><td>步骤可预测吗？</td><td>可以提前画出来</td><td>无法提前画出来</td></tr>
+  <tr><td>路径变化吗？</td><td>路径固定，不同输入走不同预设分支</td><td>路径依赖中间结果，需要边跑边决定</td></tr>
+  <tr><td>决策类型</td><td>"分类 → 分流"（路由）或"拆任务 → 分派"（编排器）</td><td>"观察 → 判断 → 行动 → 再观察"循环</td></tr>
+  <tr><td>类比</td><td>地铁线路图——站是固定的</td><td>出租车——司机根据路况随时调整</td></tr>
+  <tr><td>成本</td><td>可预估（调用次数基本确定）</td><td>不可预估（不知道会跑多少步）</td></tr>
+  <tr><td>错误影响</td><td>局限在当前步骤</td><td>可能复合累积</td></tr>
+</table>
+
+<div class="highlight-box">
+<strong>一个快速判断法：</strong>如果你能在一张纸上把流程图画出来（包括所有可能的分支），那就不需要 Agent。如果你画不出来——因为"走到这里才知道下一步该干嘛"——那就是 Agent 的领地。
+</div>
+
+<hr>
+
+<h2>第四步：混合场景——现实世界没有纯粹的模式</h2>
+
+<p>真实系统通常是多模式的组合。看这个例子：</p>
+
+<pre>
+智能客服系统整体架构：
+
+    用户消息
+       │
+       ▼
+   [路由] ← 模式2：判断类型
+     │ │ │
+     │ │ └──→ 投诉 → 转人工
+     │ │
+     │ └────→ 技术支持 → [编排器] ← 模式4：动态拆问题
+     │                      │
+     │                      ├→ Worker: 查FAQ
+     │                      ├→ Worker: 查技术文档
+     │                      └→ Worker: 查历史工单
+     │                           │
+     │                           └→ 汇总 → 如果解决不了 → Agent接手
+     │
+     └──────→ 退款 → [提示链] ← 模式1：固定步骤
+                   查单 → 验证 → 退款 → 通知
+                        │
+                    门控：金额>1000 → 暂停，人工确认
+</pre>
+
+<p>每个子系统用最合适的模式，外层用路由串联。这就是四门课建议的架构方式——<strong>不要搞一个超级 Agent，按需组合。</strong></p>
+
+<hr>
+
+<h2>第五步：场景实战——8 道混合题</h2>
+
+<p>每题都是真实工作场景。选模式，并说出理由。做完再看答案。</p>
+
+<!-- ===== 实战 1 ===== -->
+<div class="quiz-block" id="prac1">
+<h4>实战 1：周报助手</h4>
+<p>员工写几个要点→AI生成初稿→AI检查：有没有编造员工没做过的成果？→如果有编造就删除重写→员工最终修改发布。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p1', this, true, '提示链（要点→初稿）+ 评估器-优化器（检查幻觉→修改→再检查）的<strong>组合</strong>。<br><br>生成初稿是顺序步骤，但"检查有没有编造→删除重写→再检查"是典型的评估-优化循环。')">A. 提示链 + 评估器-优化器</button></li>
+  <li><button onclick="checkPrac('p1', this, false, 'Agent 意味着步骤不可预测——但周报的步骤（要点→初稿→检查→修改→发布）是可以提前确定的。不需要 Agent。')">B. Agent</button></li>
+  <li><button onclick="checkPrac('p1', this, false, '编排器-工作者是动态拆子任务并行执行——周报不需要。')">C. 编排器-工作者</button></li>
+</ul>
+<div class="quiz-feedback" id="p1-feedback"></div>
+</div>
+
+<!-- ===== 实战 2 ===== -->
+<div class="quiz-block" id="prac2">
+<h4>实战 2：代码审查系统</h4>
+<p>开发者 push 代码→系统分析 diff→需要检查：安全漏洞、性能问题、代码风格、是否违反公司规范。不同 PR 需要检查的项不同（改 CSS 的 PR 不需要数据库安全检查）。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p2', this, false, '单纯的并行化是<strong>预定义</strong>所有子任务。但这个场景里，改 CSS 的 PR 不需要安全检查——哪些检查项需要跑，是动态决定的。')">A. 并行化（分段）</button></li>
+  <li><button onclick="checkPrac('p2', this, true, '编排器分析 diff→决定启动哪些 worker→并行跑→汇总。<br><br>关键点：检查项列表不是写死的——编排器根据 PR 内容<strong>动态选择</strong>启动哪些 worker。这就是编排器-工作者和纯并行化的区别。')">B. 编排器-工作者</button></li>
+  <li><button onclick="checkPrac('p2', this, false, '代码审查不需要模型自己决定"下一步做什么"——检查项是已知的（安全/性能/风格/规范），只是每个 PR 适用的不同。Agent 用于步骤完全不可预测的场景。')">C. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="p2-feedback"></div>
+</div>
+
+<!-- ===== 实战 3 ===== -->
+<div class="quiz-block" id="prac3">
+<h4>实战 3：翻译一本小说</h4>
+<p>整本书分 20 章。每章的翻译流程是：粗译→对照原文逐句检查→指出翻译问题→修改→再检查→通过后翻译下一章。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p3', this, true, '外层<strong>提示链</strong>：第1章→第2章→...→第20章（顺序推进）。内层<strong>评估器-优化器</strong>：粗译→检查→修改→再检查→通过。<br><br>每一章是一个"生成→评估→改进"的循环，章与章之间是顺序推进。这是嵌套组合。')">A. 提示链（外层）+ 评估器-优化器（内层）</button></li>
+  <li><button onclick="checkPrac('p3', this, false, '编排器-工作者用于<strong>并行</strong>拆子任务——如果20章可以同时翻译，那可以用。但题目描述的是顺序推进（翻完一章再下一章），所以不是。')">B. 编排器-工作者</button></li>
+  <li><button onclick="checkPrac('p3', this, false, 'Agent 的特征是步骤不可预测、需要自主决策下一步做什么。翻译小说的流程（粗译→检查→修改→通过→下一章）完全可以提前确定。')">C. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="p3-feedback"></div>
+</div>
+
+<!-- ===== 实战 4 ===== -->
+<div class="quiz-block" id="prac4">
+<h4>实战 4：公司内部文档问答</h4>
+<p>员工问"年假怎么申请？"→系统检索 HR 制度文档→基于找到的文档段落生成回答。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p4', this, true, '一个 RAG 调用就解决了——检索+生成，不需要任何工作流模式。<br><br>这就是<strong>简单优先原则</strong>：一个 prompt 够不够？如果加上知识检索就够了，就别上 Workflow。路由、提示链、Agent 在这里都是过度设计。')">A. 不需要 Workflow，直接用增强型 LLM（RAG）</button></li>
+  <li><button onclick="checkPrac('p4', this, false, '路由是用在"输入有明显分类"时——比如客服要区分退款/咨询/投诉。文档问答不需要分流。')">B. 路由</button></li>
+  <li><button onclick="checkPrac('p4', this, false, 'Agent 是最后的选择。如果 RAG 就能解决，不用上 Agent。')">C. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="p4-feedback"></div>
+</div>
+
+<!-- ===== 实战 5 ===== -->
+<div class="quiz-block" id="prac5">
+<h4>实战 5：AI 写一篇深度研究报告</h4>
+<p>给定一个课题→AI 自己搜索相关论文→阅读筛选→提炼观点→写成报告。搜索哪些关键词、读哪几篇、如何组织论点——都由 AI 自己判断。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p5', this, false, '编排器可以动态拆任务，但拆完后的执行路径是确定的。研究报告需要"搜索→发现新线索→调整搜索方向→再搜索"，这是根据中间结果<strong>改变后续行动</strong>，超出了编排器的能力。')">A. 编排器-工作者</button></li>
+  <li><button onclick="checkPrac('p5', this, true, '这需要 Agent。关键信号：<br>① "搜索哪些关键词"——自主决定工具调用参数<br>② "阅读后筛选"——根据内容做判断<br>③ "如何组织论点"——没有预设模板<br>④ 整个过程是"搜索→发现→调整方向→再搜索"的<strong>自主探索循环</strong><br><br>这不是单纯的迭代打磨（评估器-优化器），也不是动态分解（编排器-工作者），而是需要模型自己决定每一步做什么。')">B. Agent</button></li>
+  <li><button onclick="checkPrac('p5', this, false, '评估器-优化器只管"生成→评价→修改"，它不会主动搜索外部信息、调整搜索策略。这个场景的核心是自主探索，不是迭代打磨。')">C. 评估器-优化器</button></li>
+</ul>
+<div class="quiz-feedback" id="p5-feedback"></div>
+</div>
+
+<!-- ===== 实战 6 ===== -->
+<div class="quiz-block" id="prac6">
+<h4>实战 6：多语言客服系统</h4>
+<p>用户消息进来→先判断语言（中文/英文/日文）→判断意图（退款/咨询/投诉）→不同语言+不同意图，走的处理流程参数不同。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p6', this, true, '两次路由：先按语言路由，再按意图路由。<br><br>路由就是"分类→分叉"。每次路由是一个独立的分类决策。第一层区分语言（因为不同语言需要不同模型或 prompt），第二层区分意图。这是路由的嵌套使用。')">A. 路由（嵌套两层）</button></li>
+  <li><button onclick="checkPrac('p6', this, false, '提示链是顺序步骤，所有输入走同一条路。但这里不同语言和意图走不同的路径——是分叉，不是顺序。')">B. 提示链</button></li>
+  <li><button onclick="checkPrac('p6', this, false, '不需要编排器动态拆任务——语言分类和意图分类是固定的两类判断。')">C. 编排器-工作者</button></li>
+</ul>
+<div class="quiz-feedback" id="p6-feedback"></div>
+</div>
+
+<!-- ===== 实战 7 ===== -->
+<div class="quiz-block" id="prac7">
+<h4>实战 7：AI 辅助数据标注质量检查</h4>
+<p>标注团队标完一批数据→AI 抽样检查→指出哪些可能标错了→标注员修改→AI 再检查→统计准确率→如果准确率低于95%，再抽样再检查，直到达标。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p7', this, true, '这是评估器-优化器的典型应用：<br>① 有<strong>明确的评估标准</strong>（标注规范）<br>② LLM 能判断"哪里可能标错了"<br>③ 循环迭代直到达标（准确率≥95%）<br><br>外层有一个条件循环（低于95%继续），但核心机制是评估→反馈→修改→再评估。')">A. 评估器-优化器</button></li>
+  <li><button onclick="checkPrac('p7', this, false, '编排器-工作者是分布式分解并行执行，不是"检查→修改→再检查"的迭代。')">B. 编排器-工作者</button></li>
+  <li><button onclick="checkPrac('p7', this, false, 'Agent 用于步骤不可预测的场景。标注检查的流程（抽样→检查→修改→再检查→统计→决策）完全可以提前定义。')">C. Agent</button></li>
+</ul>
+<div class="quiz-feedback" id="p7-feedback"></div>
+</div>
+
+<!-- ===== 实战 8 ===== -->
+<div class="quiz-block" id="prac8">
+<h4>实战 8：自动化运维 Agent</h4>
+<p>监控系统报警"数据库连接池使用率 95%"。AI 运维 Agent 需要：自己查日志→分析原因→判断是流量突增还是慢查询→如果慢查询，找到具体 SQL→分析执行计划→决定是加索引还是改代码→执行→观察效果→如果问题没解决，换方案再试。</p>
+<ul class="quiz-options">
+  <li><button onclick="checkPrac('p8', this, false, '编排器-工作者最远能走到"动态拆子任务"，但这里的关键不是拆任务，而是：①根据日志内容判断原因②选择方案③执行后观察效果④如果不行换方案——这是"行动→观察→调整→再行动"的 Agent 循环。')">A. 编排器-工作者</button></li>
+  <li><button onclick="checkPrac('p8', this, false, 'Workflow 路径固定。但运维场景的路径完全取决于"发现了什么问题"——可能是流量突增（扩容），可能是慢查询（优化SQL），可能是死锁（kill 进程）。每种需要完全不同的后续步骤。')">B. Workflow（某种模式）</button></li>
+  <li><button onclick="checkPrac('p8', this, true, '典型的 Agent 场景。所有 Agent 触发信号都在：<br>① 步骤不可预测（可能是流量问题/慢查询/死锁/配置错误）<br>② 需要根据中间结果改变行动（观察→判断→行动→再观察）<br>③ "如果问题没解决，换方案再试"——自主决策循环<br><br><strong>但需要护栏：</strong>生产环境操作需要人类确认，不能自动执行危险命令。')">C. Agent（配护栏）</button></li>
+</ul>
+<div class="quiz-feedback" id="p8-feedback"></div>
+</div>
+
+<script>
+function checkPrac(qid, btn, isCorrect, explanation) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  feedback.innerHTML = isCorrect ? '✓ 正确！<br><br>' + explanation : '✗ 不对。<br><br>' + explanation;
+  feedback.className = 'quiz-feedback ' + (isCorrect ? 'correct' : 'wrong') + ' show';
+}
+</script>
+
+<hr>
+
+<h2>第六步：结构化论证框架——装进脑子里的瑞士军刀</h2>
+
+<p>结业测试第 10 题，你判断对了方向但缺少论证框架。下次面对"该用什么方案"的问题，按下面四个问题依次回答：</p>
+
+<ol class="step-list">
+  <li>
+    <strong>四层需求分析</strong><br>
+    这个场景需要哪几层？<br>
+    · 底座：总需要<br>
+    · 知识（RAG）：需要外部知识吗？<br>
+    · 对齐（RLHF）：需要安全/风格约束吗？<br>
+    · 工程（Workflow/Agent）：需要多步执行吗？
+  </li>
+  <li>
+    <strong>复杂度递增判断</strong><br>
+    一个 prompt 够吗？→ 不够，加 RAG 够吗？→ 不够，加 Workflow 够吗？→ 不够，上 Agent。<br>
+    每加一层都要有明确的理由。
+  </li>
+  <li>
+    <strong>工程层模式选择</strong>（如果需要 Workflow 或 Agent）<br>
+    用决策树判断：固定顺序→提示链 / 有分类→路由 / 独立子任务→并行化 / 动态拆任务→编排器 / 需迭代打磨→评估器 / 全都不够→Agent
+  </li>
+  <li>
+    <strong>护栏设计</strong><br>
+    这个方案可能在哪里出错？如何防止？<br>
+    · Agent → 生产操作需人类确认<br>
+    · 路由 → 分类错误怎么办（兜底分支）<br>
+    · RAG → 检索质量监控<br>
+    · 对齐 → 幻觉率抽样检查
+  </li>
+</ol>
+
+<div class="info-box">
+<span class="label">为什么是这四个问题</span>
+<p>问题 1 保证不遗漏——每个场景对四层的需求强度不同，混在一起就背上不必要的复杂度。<br>
+问题 2 保证不过度设计——从最简单的方案开始。<br>
+问题 3 保证模式选得准——用决策树而不是直觉。<br>
+问题 4 保证上线不出大事——每个方案都有对应的风险。</p>
+</div>
+
+<p>下次 CTO 说"搞个超级 Agent"，你就用这个框架一步步分析给他看——比说"我觉得不行"有说服力一百倍。</p>
+
+<hr>
+
+<h2>学完自检</h2>
+
+<div class="quiz-block" id="final1">
+<h4>结课题 1：判断对错——"只要子任务不是写死的，就应该用 Agent"</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('final1', this, false, '不对。"子任务不是写死的"是编排器-工作者的触发条件——编排器可以<strong>动态分解</strong>任务。Agent 的触发条件是"步骤数量和方向都不可预测，需要根据中间结果自主决定下一步做什么"。编排器是"拆完了路径就定了"，Agent 是"边走边决定往哪走"。')">A. 对</button></li>
+  <li><button onclick="checkDiscrim('final1', this, true, '正确。子任务不是写死的→用编排器-工作者（动态拆任务）。步骤完全不可预测、需要边走边决定下一步→用 Agent。这是两个不同的阈值。')">B. 错</button></li>
+</ul>
+<div class="quiz-feedback" id="final1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="final2">
+<h4>结课题 2：评估器-优化器的<strong>两个</strong>必要条件是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkDiscrim('final2', this, false, 'LLM 不一定能判断所有任务的产出质量。比如"这段代码有没有隐藏的内存泄漏"——LLM 也不一定看得出来。')">A. 任务复杂 + 需要高精度</button></li>
+  <li><button onclick="checkDiscrim('final2', this, true, '对。①有<strong>明确的评估标准</strong>（知道什么是"好"）②LLM 自己<strong>能判断哪里不够好</strong>（能提供有效反馈）。缺少任一条件，评估-优化循环就转不起来。')">B. 有明确评估标准 + LLM 能提供有效反馈</button></li>
+  <li><button onclick="checkDiscrim('final2', this, false, '生成和评估可以用同一个模型，不需要两个不同的。关键是评估标准是否明确、反馈是否有效。')">C. 需要两个不同的模型 + 人类参与评估</button></li>
+</ul>
+<div class="quiz-feedback" id="final2-feedback"></div>
+</div>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Building Effective Agents — Anthropic</a></p>
+  <p>这节课覆盖了结业测试暴露的三个盲点：模式辨别、Workflow/Agent 边界、结构化论证。建议一周后把第五步的 8 道实战题重做一遍。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0004-grand-synthesis.html">← 第 4 课：完整地图</a></span>
+  <span><a href="final-exam.html">结业测试 →</a></span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：ChatGPT 的诞生 — InstructGPT 论文全景概览</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：InstructGPT 论文全景概览</h1>
+<p><strong>论文：</strong><em>Training language models to follow instructions with human feedback</em><br>
+<strong>作者：</strong>Long Ouyang, Jeff Wu, Xu Jiang 等（OpenAI）<br>
+<strong>发表时间：</strong>2022 年 3 月 · <strong>论文编号：</strong>arXiv:2203.02155</p>
+
+<hr>
+
+<h2>从一个简单的观察开始</h2>
+
+<p>你用过 ChatGPT 吗？你让它帮你写周报、翻译、写代码、润色邮件——它大多数时候都能理解你的意思，给出有用的回答。</p>
+
+<p>但你有没有想过一个很根本的问题：</p>
+
+<div class="highlight-box">
+<strong>ChatGPT 本质上是一个"预测下一个词"的机器。</strong><br>
+它被训练时只有一个任务：看到一段文字，猜下一个词应该是什么。<br>
+那么，<strong>一个"猜词器"是怎么变成"听懂人话的助手"的？</strong>
+</div>
+
+<p>这就是今天这篇论文要回答的问题。</p>
+
+<h2>问题：更大的模型 ≠ 更听话的模型</h2>
+
+<p>在 InstructGPT 之前，AI 界有一个主流想法：<strong>把模型做得更大就行了。</strong></p>
+
+<p>GPT-1 → GPT-2 → GPT-3，参数从 1 亿涨到 1750 亿。每次变大，模型在很多任务上都变强了。</p>
+
+<p>但有一个问题不但没变好，<strong>反而可能更糟了</strong>：</p>
+
+<ul>
+  <li>你问它一个简单问题，它可能给你一堆胡编的答案</li>
+  <li>你让它写点东西，它输出的内容可能带偏见、带毒性</li>
+  <li>你说"帮我把这封邮件写得更专业一点"，它可能完全写偏了</li>
+</ul>
+
+<div class="info-box">
+<span class="label">核心洞察</span>
+<p>语言模型的目标是"预测下一个词"，用户的目标是"完成任务"。<strong>这两个目标不是一回事。</strong>模型变大了，预测能力变强了，但跟着用户意图走的能力并没有自动变强。</p>
+</div>
+
+<p>这篇论文把这个差距称为 <strong>不对齐（misalignment）</strong> 问题。而他们提出的解决方案，正是后来 ChatGPT 使用的核心技术——<strong>RLHF（基于人类反馈的强化学习）</strong>。</p>
+
+<h2>解决方案：三步走</h2>
+
+<p>论文的核心方法非常清晰，只有三步。让我们用一个比喻来理解：</p>
+
+<blockquote>
+<strong>想象你在训练一个实习生写报告。</strong><br>
+第一步：你先亲自示范几份"正确"的报告给他看。<br>
+第二步：你让他写多份草稿，你看了之后告诉他哪份比哪份好。<br>
+第三步：你让他不断练习，每次写完后给他打分，他根据分数来调整自己的写法。
+</blockquote>
+
+<p>下面就是这三步在技术上的对应：</p>
+
+<ol class="step-list">
+  <li>
+    <strong>监督微调（SFT）</strong><br>
+    让 <strong>40 个标注员</strong> 写下约 <strong>13,000 个</strong> "完美回答"的示范。<br>
+    比如：对于 prompt "解释一下什么是重力"，标注员写下一个理想的回答。<br>
+    用这些数据来训练 GPT-3，让它学会"好的回答长什么样"。<br>
+    → 产出：<strong>SFT 模型</strong>
+    <p style="margin-top:0.6em;font-size:0.85em;color:#666;">关键词：人工示范、有监督学习、约 1.3 万条数据</p>
+  </li>
+  <li>
+    <strong>训练奖励模型（RM）</strong><br>
+    对于同一个 prompt，让 SFT 模型生成多个（4~9 个）不同的回答。<br>
+    标注员对这些回答 <strong>排序</strong>（A &gt; B &gt; C &gt; D），选出最好的和最差的。<br>
+    用这些排序数据（约 <strong>33,000 条</strong>）训练一个"评分模型"，让它学会给好回答打高分。<br>
+    → 产出：<strong>RM 模型</strong>
+    <p style="margin-top:0.6em;font-size:0.85em;color:#666;">关键词：排序（不是打分）、成对比较、约 3.3 万条数据</p>
+  </li>
+  <li>
+    <strong>强化学习优化（PPO）</strong><br>
+    用 RM 作为"评分员"，用 PPO 算法来优化 SFT 模型。<br>
+    每次模型生成回答 → RM 打分 → 模型根据分数调整 → 再生成 → 再打分……<br>
+    加一个 <strong>KL 散度惩罚</strong>，防止模型"走火入魔"（为了高分生成奇怪的内容）。<br>
+    → 产出：<strong>InstructGPT（也叫 PPO 模型）</strong>
+    <p style="margin-top:0.6em;font-size:0.85em;color:#666;">关键词：PPO、RM 当裁判、KL 惩罚防过拟合</p>
+  </li>
+</ol>
+
+<div class="highlight-box">
+<strong>一句话总结三步：</strong><br>
+<strong>SFT</strong> = 手把手教 → <strong>RM</strong> = 让它学会分辨好坏 → <strong>PPO</strong> = 在评分器指引下自己练
+</div>
+
+<h2>最令人震惊的结果</h2>
+
+<table>
+  <tr><th>对比</th><th>结果</th></tr>
+  <tr>
+    <td><strong>1.3B 的 InstructGPT vs 175B 的 GPT-3</strong></td>
+    <td>标注员 <strong>更喜欢</strong> InstructGPT 的输出，尽管它的参数只有 GPT-3 的 <strong>1/100</strong></td>
+  </tr>
+  <tr>
+    <td><strong>真实性（TruthfulQA 测试）</strong></td>
+    <td>约 <strong>2 倍</strong> 的真实回答提升</td>
+  </tr>
+  <tr>
+    <td><strong>毒性（被要求礼貌时）</strong></td>
+    <td>有毒输出减少约 <strong>25%</strong></td>
+  </tr>
+  <tr>
+    <td><strong>幻觉（封闭域问答中）</strong></td>
+    <td>显著减少编造信息</td>
+  </tr>
+  <tr>
+    <td><strong>泛化能力</strong></td>
+    <td>能应对训练中没见过的任务（代码总结、非英语指令）</td>
+  </tr>
+  <tr>
+    <td><strong>"对齐税"</strong></td>
+    <td>在使用 PPO-ptx 变体时，传统 NLP 基准上的性能回退很小</td>
+  </tr>
+</table>
+
+<div class="info-box">
+<span class="label">这意味着什么？</span>
+<p>用 <strong>更好的训练方法</strong>（RLHF），一个 <strong>小 100 倍</strong> 的模型可以比一个纯靠规模堆出来的大模型更好用。<br>
+这就是"对齐"的力量——让模型学做对的事，而不只是学会预测。</p>
+</div>
+
+<h2>论文的局限（诚实面对）</h2>
+
+<p>论文作者非常诚实地列出了一些 InstructGPT 仍然存在的问题：</p>
+
+<ul>
+  <li><strong>盲从错误前提：</strong>如果用户指令中包含错误假设，模型会顺着错误走下去</li>
+  <li><strong>过度谨慎：</strong>对简单问题有时绕着弯回答，不够直接</li>
+  <li><strong>多约束退化：</strong>当指令中包含多个明确约束时，表现下降</li>
+  <li><strong>偏见没有改善：</strong>在一些偏见指标上（Winogender、CrowS-Pairs）没有显著进步</li>
+  <li><strong>仍可被操控：</strong>在有意的对抗性使用下，仍能生成有毒内容</li>
+</ul>
+
+<h2>这篇论文为什么重要</h2>
+
+<p>InstructGPT 被公认为 <strong>ChatGPT 的技术蓝图</strong>。这篇论文证明了：</p>
+
+<ol>
+  <li><strong>RLHF 在大模型上是可行的</strong>——不仅是学术实验，而是可以规模化应用</li>
+  <li><strong>真实用户数据 &gt; 人造数据</strong>——论文使用了 OpenAI API 的真实用户 prompt，而非手工构造的数据集</li>
+  <li><strong>对齐和规模不是一回事</strong>——改变了行业从"做得更大"到"做得更对齐"的思考方向</li>
+</ol>
+
+<hr>
+
+<h2>小测验</h2>
+<p style="font-size:0.9em;color:#666;">点击选项查看答案。</p>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：InstructGPT 的三步流程（RLHF）的正确顺序是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. PPO → RM → SFT</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. RM → SFT → PPO</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. SFT → PPO → RM</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">D. SFT → RM → PPO</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：论文最惊人的结果是？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. InstructGPT 在所有指标上都超越了 ChatGPT</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. 1.3B 的 InstructGPT 在人类偏好上战胜了 175B 的 GPT-3</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. 模型完全消除了幻觉问题</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 标注员不需要写任何示范数据</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题："对齐税"（alignment tax）指的是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 雇佣标注员的人工成本</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 使用 OpenAI API 的费用</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 对齐训练后模型在传统 NLP 基准上性能回退的现象</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 模型训练所需的 GPU 计算成本</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读相应部分';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://openai.com/research/instruction-following" target="_blank">OpenAI 官方博客：Aligning language models to follow instructions</a></p>
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a> · <a href="../RESOURCES.md">资源清单</a></p>
+  <p style="margin-top:1rem;">有任何不懂的地方？直接问我——我就是你学习这篇论文的老师。</p>
+</div>
+
+<nav class="nav-links">
+  <span></span>
+  <span>下一课：为什么"对齐"是个难题 →</span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：Factor 8-10 + 13 — 控制流、错误、小 Agent 与预取</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 3 课：Factor 8-10 + 13</h1>
+<p>前两课讲了 Agent 的零件和配合方式。这节课讲四个 Factor，回答一个问题：<strong>Agent 跑起来之后，怎么控制、纠错、不要跑偏？</strong></p>
+
+<hr>
+
+<h2>Factor 8：掌控控制流</h2>
+
+<p>这是整个指南里最"爽"的一章。核心思想：<strong>你不是在 LLM 的循环里插代码，你是用自己的代码把 LLM 包起来。</strong></p>
+
+<p>标准 Agent 循环是一个扁平的 while True：</p>
+
+<pre>
+while True:
+    next = llm.choose_next_step(context)
+    result = execute(next)
+    context.append(result)
+    if next.intent == "done": break
+</pre>
+
+<p>这种循环里，每一步都一样——LLM选择→执行→追加→重复。你想在中间做任何不同的事，都很别扭。</p>
+
+<p>Dex 的做法是：<strong>不同类型的 intent 走不同的控制流</strong></p>
+
+<pre>
+while True:
+    next = await determine_next_step(thread)
+
+    if next.intent == 'request_clarification':
+        thread.append(next)
+        await send_to_human(next)
+        await save(thread)
+        <strong>break</strong>  // 暂停，等 webhook 回来再起
+
+    elif next.intent == 'fetch_git_tags':
+        thread.append(next)
+        tags = await fetch_tags()
+        thread.append(tags)
+        <strong>continue</strong>  // 同步操作，直接回到 LLM 继续
+
+    elif next.intent == 'deploy_backend':
+        thread.append(next)
+        await request_human_approval(next)
+        await save(thread)
+        <strong>break</strong>  // 高风险操作，等人批了再继续
+</pre>
+
+<p>三种 intent，三种控制流：</p>
+<ul>
+  <li><strong>查询类</strong>（fetch）：做了就做了，continue 回去让 LLM 想下一步</li>
+  <li><strong>需要澄清</strong>：暂停，等人回话</li>
+  <li><strong>高风险操作</strong>：暂停，等人审批</li>
+</ul>
+
+<div class="highlight-box">
+<strong>Dex 说他给所有 AI 框架提的需求第一名：</strong>在 LLM 选定工具之后、执行工具之前，能停下来。不做到这个粒度，你要么只能给 Agent 低风险玩具（查资料），要么赌它不惹祸。
+</div>
+
+<h2>Factor 9：把错误压缩进上下文窗口</h2>
+
+<p>Agent 最能吹的一点是"自愈"——工具调用失败了，LLM 能读错误信息，换个方法再试。</p>
+
+<p>这个大多数框架都有，但 12-Factor 的方式更简单直接：</p>
+
+<pre>
+while True:
+    next = await determine_next_step(thread)
+    thread.append(next)
+
+    try:
+        result = await execute(next)
+        thread.append({"type": "success", "data": result})
+    except Exception as e:
+        thread.append({"type": "error", "data": format_error(e)})
+        // 不 break，循环回去让 LLM 看到错误后重新想
+</pre>
+
+<p><strong>LLM 看到自己上一步调的工具报错了，下一步自然会尝试别的参数或别的工具。</strong></p>
+
+<p>但有两个关键细节：</p>
+
+<p><strong>① 限制重试次数，防止自旋</strong></p>
+
+<pre>
+consecutive_errors = 0
+
+while True:
+    try:
+        result = await execute(next)
+        consecutive_errors = 0  // 成功就重置
+    except Exception as e:
+        consecutive_errors += 1
+        if consecutive_errors >= 3:
+            // 三次失败 → 升级给人，别让 Agent 死循环
+            await escalate_to_human(thread)
+            break
+        thread.append({"type": "error", "data": format_error(e)})
+</pre>
+
+<p><strong>② 你不必把原始报错直接贴给 LLM</strong></p>
+
+<p>原始错误可能是 200 行的 Python 堆栈。你可以自己压缩、重写、甚至隐藏一部分后再塞回上下文。这就是 Factor 3 和 Factor 9 的交集——错误信息也是一种上下文，怎么呈现决定了 LLM 能不能恢复。</p>
+
+<h2>Factor 10：小而专注的 Agent</h2>
+
+<p>这是和 Anthropic 指南最共鸣的一章。Dex 说：每个 Agent 控制在 <strong>3-10 步，最多 20 步</strong>。</p>
+
+<p>为什么？因为上下文窗口越长，LLM 越容易"迷路"——重复同一个失败的方法、忘了最初的目
+标。你用过 Cursor 或 Claude Code 应该深有体会，聊久了就换话题、忘约束、开始胡说。</p>
+
+<pre>
+┌──────────────────────────────────────┐
+│  大而全的 Agent（不要这样做）          │
+│  "你能帮我做客服+部署+分析+写代码吗"    │
+│  30-50 步 → 上下文膨胀 → 迷失          │
+├──────────────────────────────────────┤
+│  小而专注的 Agent（正确做法）           │
+│  "你只负责部署审批流程，其他事别管"      │
+│  5-10 步 → 上下文紧凑 → 可靠           │
+└──────────────────────────────────────┘
+</pre>
+
+<div class="info-box">
+<span class="label">LLM 更强了还需要这个吗？</span>
+<p>Dex 说需要。随着 LLM 变强，小 Agent 的"自然边界"会扩张（也许能从 10 步扩到 30 步），但原则不变：<strong>始终待在模型能力的边界上。</strong>NotebookLM 团队说过一句类似的话：最神奇的 AI 时刻，都发生在你紧贴着模型能力边缘的时候。找到那个边界，待在上面——这需要工程纪律，但这是护城河。</p>
+</div>
+
+<h2>Appendix 13：预取——能确定的事就别让 LLM 决定</h2>
+
+<p>这是附加的一章，但逻辑非常硬：</p>
+
+<div class="highlight-box">
+<strong>如果你已经知道 LLM 大概率会调某个工具，直接替你调了，把结果塞进上下文。</strong>
+少一次 LLM 来回 = 省 token + 省延迟 + 少一次出错机会。
+</div>
+
+<p>对比一下：</p>
+
+<pre>
+❌ 浪费一次往返：
+   prompt: "部署前你可能需要查 git tag 列表"
+   LLM:  → list_git_tags
+   代码: → 调 API 拿到 tags
+   代码: → 追加到上下文
+   LLM:  → deploy_backend(tag="v1.2.3")
+
+✅ 预取：
+   prompt: "当前可用的 git tags: v1.2.3, v1.2.2, v1.2.1"
+   LLM:  → deploy_backend(tag="v1.2.3")  // 省了一步
+</pre>
+
+<p>在 Go 里大概就多两行：</p>
+
+<pre>
+tags, _ := fetchGitTags()
+context = append(context, Event{Type: "git_tags", Data: tags})
+next := determineNextStep(context)  // LLM 一步到 deploy
+</pre>
+
+<p>这是整个 12-Factor 思路的缩影：<strong>确定性代码能决定的，就不让 LLM 决定。LLM 只做它最擅长的那一小块——理解和决策。</strong></p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+<h4>第 1 题：Factor 8 中，不同类型的 tool intent 应该怎么处理？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q1', this, false)">A. 全部一视同仁，统一执行后继续循环</button></li>
+  <li><button onclick="checkQuiz('q1', this, true)">B. 查询类 continue、需澄清 break 等人、高风险 break 等审批——不同意图不同控制流</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">C. 全部交给框架处理</button></li>
+  <li><button onclick="checkQuiz('q1', this, false)">D. 永远不 break，只 continue</button></li>
+</ul>
+<div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+<h4>第 2 题：Factor 9 的错误自愈最怕什么？怎么防止？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q2', this, false)">A. 错误信息太长——压缩到 50 字以内</button></li>
+  <li><button onclick="checkQuiz('q2', this, true)">B. 自旋——LLM 反复用同一种方式重试失败。限制连续错误次数（如3次），超过就升级给人</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">C. LLM 看不懂错误——翻译成中文再喂</button></li>
+  <li><button onclick="checkQuiz('q2', this, false)">D. 报错后 Agent 就崩溃了——加 try-catch 不崩溃就行</button></li>
+</ul>
+<div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+<h4>第 3 题：为什么要用小 Agent（3-10 步）而不是一个大 Agent？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q3', this, false)">A. 小 Agent 调用 LLM 更便宜</button></li>
+  <li><button onclick="checkQuiz('q3', this, true)">B. 上下文窗口越长 LLM 越容易迷失，小上下文更可靠；即使 LLM 变强，原则不变——待在能力边界上</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">C. 框架不支持大 Agent</button></li>
+  <li><button onclick="checkQuiz('q3', this, false)">D. 小 Agent 不需要 prompt</button></li>
+</ul>
+<div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz4">
+<h4>第 4 题：Factor 13 "预取"的核心思路是什么？</h4>
+<ul class="quiz-options">
+  <li><button onclick="checkQuiz('q4', this, false)">A. 提前把所有可能用到的数据都加载到内存</button></li>
+  <li><button onclick="checkQuiz('q4', this, true)">B. 确定性能猜到 LLM 会调哪个工具，就直接用代码先调了塞进上下文——少一次 LLM 来回</button></li>
+  <li><button onclick="checkQuiz('q4', this, false)">C. 在 prompt 里告诉 LLM 不要调用某些工具</button></li>
+  <li><button onclick="checkQuiz('q4', this, false)">D. 预取就是 RAG 的另一种说法</button></li>
+</ul>
+<div class="quiz-feedback" id="q4-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://github.com/humanlayer/12-factor-agents" target="_blank">12-Factor Agents — humanlayer</a></p>
+  <p><strong>阅读：</strong><a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-08-own-your-control-flow.md" target="_blank">Factor 8</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-09-compact-errors.md" target="_blank">Factor 9</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/factor-10-small-focused-agents.md" target="_blank">Factor 10</a> · <a href="https://github.com/humanlayer/12-factor-agents/blob/main/content/appendix-13-pre-fetch.md" target="_blank">Appendix 13</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0002-outputs-state-lifecycle.html">← 第 2 课：Factor 4-7</a></span>
+  <span>下一课：Factor 11-12 + 总结 →</span>
+</nav>
+
+</body>
+</html>

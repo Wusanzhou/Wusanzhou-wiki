@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：两种生成模式 — RAG-Sequence 与 RAG-Token</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 3 课：两种生成模式 RAG-Sequence 与 RAG-Token</h1>
+<p>前两课讲了检索器怎么找资料。这节课讲论文的一个精巧设计——检索到的资料怎么"喂"给生成器。</p>
+
+<hr>
+
+<h2>一个隐含的设计决策</h2>
+
+<p>检索器返回的不是一篇文档——是 <strong>Top-K 篇</strong>（论文用 K=5）。每篇都可能包含有用信息。</p>
+
+<p>那你该怎么把这 5 篇文档给生成器？</p>
+
+<div class="highlight-box">
+<strong>两种思路：</strong><br>
+思路 A：整段回答只用一篇文档，但允许你试试用哪篇最好<br>
+思路 B：写回答的每个词时都可以从不同文档里取信息
+</div>
+
+<p>这就是 RAG-Sequence 和 RAG-Token 的区别。</p>
+
+<h2>RAG-Sequence：整段回答绑定一篇文档</h2>
+
+<p>论文论文定义为：</p>
+
+<blockquote>
+对于整个回答序列，使用<strong>同一篇</strong>检索文档。
+</blockquote>
+
+<pre>
+问题: "2022 年世界杯冠军是谁？"
+
+检索器返回 5 篇文档:
+  doc₁: "FIFA 世界杯决赛中阿根廷击败法国..."    概率 0.35
+  doc₂: "阿根廷国家足球队由梅西率领..."           概率 0.25
+  doc₃: "2022 年卡塔尔世界杯在冬季举行..."       概率 0.20
+  doc₄: "历届世界杯冠军列表..."                   概率 0.12
+  doc₅: "国际足联成立于 1904 年..."              概率 0.08
+
+RAG-Sequence 的做法:
+  方案 A: 整段回答看 doc₁ → 生成 "阿根廷队..."
+  方案 B: 整段回答看 doc₂ → 生成 "阿根廷..."
+  方案 C: 整段回答看 doc₃ → 生成 "卡塔尔..."（答非所问）
+
+  最终输出 = 概率加权组合 → 选整体最一致的那个回答
+</pre>
+
+<p>RAG-Sequence 的关键特征：<strong>一旦选定了一篇文档，整段回答都基于它。</strong>这保证了回答的内部一致性。</p>
+
+<h2>RAG-Token：每个词都可以换文档</h2>
+
+<p>论文定义为：</p>
+
+<blockquote>
+在生成<strong>每一个 token</strong> 时，都可以从不同的检索文档中提取信息。
+</blockquote>
+
+<pre>
+同一个问题，RAG-Token 的做法:
+
+生成 "阿根廷"  ← 从 doc₁ 里取信息（战斗细节）
+生成 "队"      ← 还是 doc₁
+生成 "在"      ← 从 doc₂ 里取信息（队伍介绍）
+生成 "决赛"    ← 从 doc₁ 里取信息
+生成 "中"      ← 从 doc₁ 里取信息
+生成 "击败"    ← 从 doc₁ 里取信息
+生成 "了"      ← 从 doc₁ 里取信息
+生成 "法国"    ← 从 doc₁ 里取信息
+生成 "队"      ← 从 doc₄ 里取信息（历史统计）
+</pre>
+
+<div class="info-box">
+<span class="label">关键区别</span>
+<p>RAG-Token 允许一次回答从<strong>多篇文档中拼凑信息</strong>。上一个词还在参考文档 A，下一个词就可以切换到文档 B。</p>
+</div>
+
+<h2>直观对比</h2>
+
+<table>
+  <tr><th></th><th>RAG-Sequence</th><th>RAG-Token</th></tr>
+  <tr><td>文档选择粒度</td><td>整句回答绑定一篇</td><td>每个 token 独立选择</td></tr>
+  <tr><td>回答一致性</td><td>高——整段来自同一来源</td><td>可能略低——跨文档拼凑</td></tr>
+  <tr><td>信息利用率</td><td>只能用一篇文档的信息</td><td>可以从多篇文档取长补短</td></tr>
+  <tr><td>适合场景</td><td>答案集中在单篇文档</td><td>答案分散在多篇文档中</td></tr>
+  <tr><td>生成灵活性</td><td>低</td><td>高</td></tr>
+</table>
+
+<h2>实验结果：谁更好？</h2>
+
+<p>论文在四个开放域问答数据集上对比了两种模式：</p>
+
+<table>
+  <tr><th>数据集</th><th>RAG-Sequence</th><th>RAG-Token</th></tr>
+  <tr><td>Natural Questions</td><td><strong>44.5</strong></td><td>44.1</td></tr>
+  <tr><td>TriviaQA</td><td><strong>68.0</strong></td><td>66.1</td></tr>
+  <tr><td>WebQuestions</td><td>45.2</td><td><strong>45.5</strong></td></tr>
+  <tr><td>CuratedTrec</td><td><strong>52.2</strong></td><td>50.0</td></tr>
+</table>
+
+<p>RAG-Sequence 在多数任务上略优，但差距不大。这说明：</p>
+
+<ul>
+  <li><strong>对于大多数 QA 问题，找到一篇好文档就够了</strong>——不需要跨文档拼凑</li>
+  <li>但两种模式各有各的适用场景，没有谁绝对碾压谁</li>
+  <li>论文特别指出：即使在回答的正确答案<strong>不在</strong>任何一篇检索文档中的情况（NQ 的 11.8%），RAG 仍能生成正确回答——这说明参数记忆和非参数记忆在协同工作</li>
+</ul>
+
+<h2>这个设计为什么精巧</h2>
+
+<p>RAG-Sequence 和 RAG-Token 本质上是在解决同一个问题：</p>
+
+<blockquote>
+<strong>当你有多个潜在的信息来源时，怎么综合利用它们？</strong>
+</blockquote>
+
+<p>这不是一个工程技巧——这是一个<strong>建模选择</strong>。RAG-Sequence 假设"好的回答来自一个完整的上下文"，RAG-Token 假设"好的回答可能需要从多个来源萃取信息"。两种假设各有成立的时候。</p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：RAG-Sequence 的核心特征是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 每个词从不同文档取信息</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. 整段回答绑定同一篇检索文档</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. 不使用检索器，完全靠生成器</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 每次生成前重新检索</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：RAG-Token 相比 RAG-Sequence 的优势是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 生成速度更快</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. 回答的内部一致性更高</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. 可以从多篇文档中拼凑信息，信息利用率更高</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 不需要检索器</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：为什么 RAG-Sequence 在多数 QA 任务上略优于 RAG-Token？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. RAG-Token 有 bug</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 实现更简单所以不容易出错</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 多数 QA 问题的答案集中在单篇文档中，整体参考一篇就够</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 训练数据更多</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a></p>
+  <p style="margin-top:1rem;">有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0002-retriever.html">← 第 2 课：检索器</a></span>
+  <span>下一课：RAG 的实际应用与局限 →</span>
+</nav>
+
+</body>
+</html>

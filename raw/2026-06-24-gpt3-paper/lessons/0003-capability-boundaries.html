@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：GPT-3 的能力边界 — 什么行、什么不行</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 3 课：GPT-3 的能力边界</h1>
+<p>前两课讲了 GPT-3 能做什么。这节课诚实地看它的短板——论文花了大量篇幅记录失败，这是这篇论文最有价值的部分之一。</p>
+
+<hr>
+
+<h2>论文测试了哪些任务</h2>
+
+<p>GPT-3 论文的野心很大——它不是在某个任务上刷榜，而是用一个模型、同一种方法（few-shot prompting），直接挑战了几十个不同的 NLP 任务。大致分这几类：</p>
+
+<table>
+  <tr><th>类别</th><th>代表任务</th></tr>
+  <tr><td>语言建模</td><td>PTB, LAMBADA</td></tr>
+  <tr><td>闭卷问答</td><td>TriviaQA, WebQuestions</td></tr>
+  <tr><td>翻译</td><td>WMT 英德、德英、英法、英罗</td></tr>
+  <tr><td>阅读理解</td><td>CoQA, DROP, RACE</td></tr>
+  <tr><td>常识推理</td><td>PIQA, ARC, HellaSwag</td></tr>
+  <tr><td>自然语言推理</td><td>ANLI, RTE, CB</td></tr>
+  <tr><td>综合基准</td><td>SuperGLUE</td></tr>
+  <tr><td>合成任务</td><td>算术、字谜、用生造词造句</td></tr>
+</table>
+
+<h2>表现好的：模式匹配型任务</h2>
+
+<p>GPT-3 在以下类型的任务上表现强劲：</p>
+
+<pre>
+✓ 翻译（尤其是英语翻其他语言）
+✓ 常识问答（TriviaQA few-shot 接近 SOTA）
+✓ 完形填空（LAMBADA zero-shot 超 SOTA）
+✓ 阅读理解（CoQA few-shot 接近人类）
+✓ 生成新闻文章（人类难辨真伪）
+✓ 用生造词造句（看到了定义就能正确使用）
+</pre>
+
+<p>这些任务的共同特征是什么？</p>
+
+<div class="highlight-box">
+<strong>模式匹配型任务</strong>——答案相对确定，输入到输出的映射比较直接，或者有大量训练数据中见过的类似模式。
+</div>
+
+<h2>表现差的：需要真正"推理"的任务</h2>
+
+<p>在以下任务上，GPT-3 表现明显不行：</p>
+
+<pre>
+✗ 自然语言推理（ANLI —— 判断两句话的逻辑关系）
+✗ 部分阅读理解（RACE —— 需要深度理解的中学英语阅读题）
+✗ 搜索式问答（OpenBookQA）
+✗ 多位算术（三位数还行，四五位数就崩了）
+</pre>
+
+<p>这两类任务的本质区别：</p>
+
+<table>
+  <tr><th>GPT-3 擅长的</th><th>GPT-3 不擅长的</th></tr>
+  <tr><td>依赖表面模式匹配</td><td>需要多步逻辑推理</td></tr>
+  <tr><td>答案相对直接</td><td>需要理解隐含前提</td></tr>
+  <tr><td>训练数据中大量出现</td><td>需要举一反三</td></tr>
+  <tr><td>无需权衡多个条件</td><td>条件互斥或需要排除法</td></tr>
+  <tr><td>类比：背书</td><td>类比：解题</td></tr>
+</table>
+
+<div class="info-box">
+<span class="label">关键洞察</span>
+<p>GPT-3 的表现是<strong>两极化的</strong>——在某些任务上它接近甚至超过人类，在某些任务上随机猜测差不多。它不是"全能选手"，而是一个在特定类型任务上异常强、在其他类型上异常弱的模型。</p>
+</div>
+
+<h2>数据污染：一个绕不开的问题</h2>
+
+<p>论文花了很大篇幅讨论这个棘手问题。</p>
+
+<p>GPT-3 的训练数据来自互联网（Common Crawl 等），而很多 NLP 测试集也来自互联网。这意味着：<strong>测试题目可能已经出现在训练数据中了。</strong></p>
+
+<p>论文团队做了一些事后检查：</p>
+
+<ul>
+  <li>他们发现部分测试集确实和训练数据有重叠</li>
+  <li>但他们也发现：即使去掉重复数据后重新训练，大多数 benchmark 的表现变化不大</li>
+  <li>不过对于某些特定数据集（如 LAMBADA），数据污染可能是部分性能提升的原因</li>
+</ul>
+
+<p>这个问题直到今天都是 LLM 评估的痛点——你没法完全确定模型是在"理解"还是在"回忆"。</p>
+
+<h2>这些边界意味着什么</h2>
+
+<p>理解 GPT-3 的短板，你就能理解为什么后来的模型要往这些方向走：</p>
+
+<ul>
+  <li><strong>推理不行 → GPT-4 加强了推理能力（Chain-of-Thought 等）</strong></li>
+  <li><strong>不会听指令 → InstructGPT/RLHF 让它学会遵循指令</strong></li>
+  <li><strong>编造事实 → RLHF 减少幻觉，但仍未根治</strong></li>
+  <li><strong>多步算术崩 → 后来引入代码执行、工具调用</strong></li>
+</ul>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：GPT-3 擅长的是什么类型的任务？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 所有类型的 NLP 任务都一样好</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 只擅长翻译，其他都不行</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 模式匹配型任务（翻译、问答），不擅长需要多步逻辑推理的任务</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 擅长推理，不擅长翻译</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：什么是"数据污染"问题？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 训练数据里有错别字</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. 模型生成的内容包含病毒</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. 测试集的题目可能已经在训练数据中出现过，模型在"回忆"而非"理解"</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 标注员在数据里投毒</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：GPT-3 的两极化表现说明什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 模型有问题，不应该被使用</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 翻译和问答本质上比推理简单</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. GPT-3 不是在"通用推理"——它是对模式匹配极强、对真正的逻辑推理极弱</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 所有的 NLP benchmark 都有问题</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a></p>
+  <p style="margin-top:1rem;">有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0002-in-context-learning.html">← 第 2 课：上下文学习</a></span>
+  <span>下一课：GPT-3 → InstructGPT 的完整叙事 →</span>
+</nav>
+
+</body>
+</html>

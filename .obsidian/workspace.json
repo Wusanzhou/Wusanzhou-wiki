@@ -1,0 +1,227 @@
+{
+  "main": {
+    "id": "acad6fb7e8a08c7e",
+    "type": "split",
+    "children": [
+      {
+        "id": "313a0ea41c00454d",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "f774009a0de70071",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "wiki/agent-engineering/gstack.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "gstack"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "ca120e5d3c474997",
+    "type": "split",
+    "children": [
+      {
+        "id": "cfd6d2cb73caa2ca",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ee9d2dcf26392be5",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "文件列表"
+            }
+          },
+          {
+            "id": "ff0e92e40c42b16f",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "搜索"
+            }
+          },
+          {
+            "id": "e0441021ea11527a",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "书签"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 231.5
+  },
+  "right": {
+    "id": "3749e82d0b2299eb",
+    "type": "split",
+    "children": [
+      {
+        "id": "267091b409f8f188",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a83f71147dcb9b31",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "raw/llm-wiki-obsidian/index.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "index 的反向链接列表"
+            }
+          },
+          {
+            "id": "8610a6d777c7178b",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "raw/llm-wiki-obsidian/index.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "index 的出链列表"
+            }
+          },
+          {
+            "id": "6b7f58e8e5b8935a",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "标签"
+            }
+          },
+          {
+            "id": "74da381972884029",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "添加笔记属性"
+            }
+          },
+          {
+            "id": "7ade621e0f7a92bb",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "raw/llm-wiki-obsidian/index.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "index 的大纲"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:打开快速切换": false,
+      "graph:查看关系图谱": false,
+      "canvas:新建白板": false,
+      "daily-notes:打开/创建今天的日记": false,
+      "templates:插入模板": false,
+      "command-palette:打开命令面板": false,
+      "bases:新建数据库": false,
+      "realclaudian:Open Claudian": false
+    }
+  },
+  "active": "f774009a0de70071",
+  "lastOpenFiles": [
+    "wiki/知识库索引.md",
+    "raw/2026-06-24-gstack.md",
+    "raw/2026-06-24-building-effective-agents/Agents 构建指南.md",
+    "wiki/agent-engineering/building-effective-agents.md",
+    "wiki/llm-research/gpt3-paper.md",
+    "wiki/llm-research/instructgpt-paper.md",
+    "wiki/llm-research/deployment-simulation.md",
+    "wiki/llm-research/gpt-5-6-sol.md",
+    "wiki/agent-engineering/openai-agents-research.md",
+    "AGENTS.md",
+    "references/raw-template.md",
+    "references/index-template.md",
+    "references/article-template.md",
+    "references/archive-template.md",
+    "raw/2026-06-30-openai-news/2026-06-11-bbva-enterprise-ai.md",
+    "raw/2026-06-30-openai-news/2026-06-11-openai-to-acquire-ona.md",
+    "raw/2026-06-30-openai-news/2026-06-16-deployment-simulation.md",
+    "raw/2026-06-30-openai-news/2026-06-17-ai-chemist-improves-reaction.md",
+    "raw/2026-06-30-openai-news/2026-06-17-introducing-life-sci-bench.md",
+    "raw/2026-06-30-openai-news/2026-06-22-codex-maxxing-long-running-work.md",
+    "raw/2026-06-30-openai-news/2026-06-22-daybreak-securing-the-world.md",
+    "raw/2026-06-30-openai-news/2026-06-24-jalapeno-inference-chip.md",
+    "raw/2026-06-30-openai-news/2026-06-25-how-agents-are-transforming-work.md",
+    "raw/2026-06-30-openai-news/2026-06-26-previewing-gpt-5-6-sol.md",
+    "wiki/llm-engineering/bbva-enterprise-ai-banking.md",
+    "wiki/llm-research/ai-chemist-medicinal-chemistry.md",
+    "raw/2026-06-30-openai-news/2026-06-30-openai-news-rss.xml",
+    "raw/2026-06-30-openai-news",
+    "raw/2026-06-29-ai-landscape/phase1-eval",
+    "raw/2026-06-29-ai-landscape",
+    "raw/2026-06-27-llm-wiki-obsidian/lessons/0007-deep-research-workflow.html",
+    "未命名.canvas",
+    "{another-topic}",
+    "raw/llm-wiki-obsidian/lessons/0002-ingest-deep-dive.html",
+    "reference",
+    "raw/llm-wiki-obsidian/lessons/0001-daily-workflow-loop.html",
+    "raw/llm-wiki-obsidian/assets/style.css"
+  ]
+}

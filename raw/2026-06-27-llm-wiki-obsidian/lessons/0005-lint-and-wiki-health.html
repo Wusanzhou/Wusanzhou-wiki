@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 5 课：Lint 与 wiki 健康维护</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 5 课：Lint 与 wiki 健康维护</h1>
+<p><strong>核心问题：</strong>wiki 用久了怎么保持干净？怎么避免知识变成垃圾堆？</p>
+
+<hr>
+
+<h2>为什么需要 Lint</h2>
+
+<p>wiki 增长的时候会累积三类问题：</p>
+
+<ul>
+<li><strong>断链</strong> — 文章改名、移动、删除后，引用它的链接就断了</li>
+<li><strong>缺口</strong> — 新文章 ingest 进来了但 index 没更新，或者 index 里引用的文件不存在了</li>
+<li><strong>孤立</strong> — 某篇文章没有任何其他页面链接到它，它成了一个死胡同</li>
+</ul>
+
+<p>好消息是：<strong>LLM Wiki 的 lint 比传统 wiki 的 lint 容易得多</strong>。传统 wiki 需要人来检查 dead links。LLM Wiki 让 LLM 做所有检查，而且它可以在几秒内读完整个 wiki。</p>
+
+<h2>你的 CLAUDE.md 已经定义好了 Lint</h2>
+
+<p>打开你的 CLAUDE.md，Lint 部分写着：</p>
+
+<div class="highlight-box">
+<h3>确定性检查（自动修复）</h3>
+<ul>
+  <li>Index 一致性 — 对比 知识库索引.md 和实际文件</li>
+  <li>内部链接 — 检查所有 wiki 文章中的 markdown 链接</li>
+  <li>Raw 引用 — 检查所有 Raw 字段指向的文件是否存在</li>
+  <li>See Also — 补齐缺失的交叉引用，删除指向已删除文件的链接</li>
+</ul>
+<h3>启发式检查（仅报告）</h3>
+<ul>
+  <li>事实矛盾、过时断言、孤立页面、跨 topic 引用缺失</li>
+  <li>频繁出现但缺少专属页面的概念</li>
+  <li>Archive 页面引用已过时的源文件</li>
+</ul>
+</div>
+
+<p>这就是你的 wiki 健康检查清单。每次跑 lint，LLM 都会按这个清单检查一遍。</p>
+
+<h2>你刚经历过一次 Lint</h2>
+
+<p>就在这一课开始前，我们跑了一次 lint。结果：</p>
+
+<table>
+  <tr><th>检查项</th><th>结果</th></tr>
+  <tr><td>Index 一致性</td><td>✅ 10 篇文章全部匹配</td></tr>
+  <tr><td>内部链接</td><td>✅ 全部有效</td></tr>
+  <tr><td>Raw 引用</td><td>✅ 全部有效</td></tr>
+  <tr><td>See Also</td><td>✅ 无缺失</td></tr>
+  <tr><td>孤立页面</td><td>⚠️ 2 篇 Archive 页无入链（正常）</td></tr>
+  <tr><td>文章字数</td><td>✅ 全部 < 2000 字</td></tr>
+  <tr><td><strong>修复</strong></td><td>skills-vs-agent.md Raw 字段路径错误（指向旧目录）</td></tr>
+</table>
+
+<p>那个路径错误就是典型的 lint 价值——它是在 Archive 操作中引入的（我写 Source 字段时用了旧的目录名），但如果不跑 lint，它可能永远留在那里。</p>
+
+<h2>Lint 的节奏</h2>
+
+<p>不需要每天都跑 lint。建议的节奏：</p>
+
+<table>
+  <tr><th>频率</th><th>检查级别</th><th>做什么</th></tr>
+  <tr><td>每周一次</td><td>完整 lint</td><td>跑所有确定性 + 启发式检查</td></tr>
+  <tr><td>每次 Ingest 后</td><td>快速检查</td><td>确认新文章正确、级联更新到位、index 已更新</td></tr>
+  <tr><td>每次重命名/移动后</td><td>链接检查</td><td>确认所有引用该文件的链接已更新</td></tr>
+</table>
+
+<p>最简单的操作方式：就是告诉 LLM <strong>"lint"</strong>。它知道要做什么。</p>
+
+<div class="info-box">
+<span class="label">经验</span>
+<p>第 1 次 lint 通常会找到最多问题（历史债务）。之后每周一次，每次最多 1-2 个小问题。这是 wiki 健康的标志——不是"没有错误"，而是"错误率稳定在低位"。</p>
+</div>
+
+<h2>最常遇到的 Lint 问题</h2>
+
+<h3>1. Raw 字段路径过期</h3>
+<p>当你重命名或移动了 <code>raw/</code> 目录（就像我们给所有课程目录加了日期前缀），所有 wiki 文章里的 Raw 字段链接都会断。解决方案：跑 lint 让 LLM 自动修复。</p>
+
+<h3>2. Index 没更新</h3>
+<p>Ingest 或 Archive 后，LLM 应该自动更新 index。如果没更新（偶尔会），lint 会 detect 到 "文件存在但 index 没有它"，自动加一个 <code>(no summary)</code> 占位条目。</p>
+
+<h3>3. 孤立 Archive 页</h3>
+<p>Archive 页面天然没有入链——它们是对话的快照，不是互联文章的一部分。这不一定是问题。如果某篇 Archive 你发现经常引用，可以考虑在相关文章的 See Also 里加一个指向它的链接。</p>
+
+<h2>自测</h2>
+
+<div class="quiz-block">
+<h4>题目 1/3</h4>
+<p><strong>什么时候应该跑完整 lint？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">每次打开 Obsidian 时</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">每周一次，以及每次大规模重命名/移动后</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">一年一次就够</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>题目 2/3</h4>
+<p><strong>确定性检查和启发式检查的区别是什么？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">确定性检查更复杂</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">确定性检查可以自动修复，启发式检查只报告不修改</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">启发式检查更可靠</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>题目 3/3</h4>
+<p><strong>Archive 页面没有被任何其他文章引用，这是问题吗？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, true, false, false])">不一定是问题，Archive 页面天然无入链。除非它经常被用到</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">是的，必须给每篇 Archive 加一个入链</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">问题很大，说明 Archive 是多余的</button></li>
+</ol>
+</div>
+
+<hr>
+
+<h2>今日任务</h2>
+
+<p>自己发起一次 lint。在对话里告诉 LLM <strong>"lint"</strong>，然后看结果。如果它找到了问题，观察它如何修复；如果没找到，确认一下它是否真的跑完了所有检查项。</p>
+
+<br>
+<hr>
+<p style="color: #666; font-size: 0.85em;"><strong>第 5 课完</strong> — 下一课：Obsidian 探索技巧</p>
+
+<script>
+function checkQuiz(btn, answers) {
+  var parent = btn.closest('.quiz-block');
+  var buttons = parent.querySelectorAll('button');
+  buttons.forEach(function(b, i) { b.style.background = answers[i] ? '#d4edda' : (b === btn ? '#f8d7da' : ''); });
+}
+</script>
+</body>
+</html>

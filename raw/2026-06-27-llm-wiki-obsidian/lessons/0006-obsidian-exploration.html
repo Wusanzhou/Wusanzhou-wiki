@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 6 课：Obsidian 探索技巧 — graph、backlinks、搜索</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 6 课：Obsidian 探索技巧</h1>
+<p><strong>核心问题：</strong>知识放进了 wiki，怎么在 Obsidian 里高效地浏览、发现、导航？</p>
+
+<hr>
+
+<h2>LLM Wiki 中 Obsidian 的角色</h2>
+
+<p>Karpathy 的原话：<strong>"Obsidian is the IDE; the LLM is the programmer; the wiki is the codebase."</strong></p>
+
+<p>LLM 替你写和维护 wiki 内容，但你——作为人类——需要在 Obsidian 里浏览、阅读、发现连接、产生想法。这节课不讲 Obsidian 的所有功能，只讲那些和 LLM Wiki 工作流最有关系的技巧。</p>
+
+<h2>1. Graph View — 你的知识雷达</h2>
+
+<p>你已经配置了 graph view 的颜色分组（<code>path:wiki/</code> 蓝色，<code>path:raw/</code> 绿色）。现在更进一步：</p>
+
+<h3>Global Graph vs Local Graph</h3>
+
+<table>
+  <tr><th></th><th>Global Graph（Cmd+G）</th><th>Local Graph（Cmd+Opt+G）</th></tr>
+  <tr><td>范围</td><td>整个 vault</td><td>当前文件 + 直接相连的邻居</td></tr>
+  <tr><td>什么时候用</td><td>看整体结构，发现知识集群</td><td>看某篇文章的引用网络</td></tr>
+  <tr><td>你的 wiki 里能看出什么</td><td>agent-engineering 是个密集集群（5 篇文章互相引用）；llm-research 串联了论文进化链</td><td>点开 Building Effective Agents → 看到它引用 gpt3-paper、rag-paper、instructgpt-paper</td></tr>
+</table>
+
+<p><strong>建议的浏览方式：</strong>每天打开 global graph 看一眼——5 秒钟就够了。你会发现随着 node 增多，集群形状在变化。新的连接出现时，你会注意到。</p>
+
+<h3>Graph 上的隐藏操作</h3>
+
+<ul>
+  <li><strong>拖拽节点</strong> — 可以手动排列，方便截图或展示</li>
+  <li><strong>右键 → 打开</strong> — 直接跳到该文件</li>
+  <li><strong>悬停</strong> — 显示文件完整路径和预览</li>
+  <li><strong>搜索框</strong> — 在 graph view 里过滤节点（只显示匹配搜索的节点和它们的连接）</li>
+</ul>
+
+<h2>2. Backlinks — 被引用的力量</h2>
+
+<p>Backlinks 是 Obsidian 最强大的功能之一，它能告诉你"谁引用了我"。</p>
+
+<p>用你的 wiki 举例：打开 <code>wiki/llm-research/gpt3-paper.md</code>，看右侧的 Backlinks 面板——你会发现它被 <code>building-effective-agents.md</code>、<code>instructgpt-paper.md</code>、<code>rag-paper.md</code>、<code>applied-llms.md</code> 等 7 篇文章引用。</p>
+
+<p><strong>这就是 LLM Wiki 的复利在 Obsidian 里的表现。</strong> 每篇文章被引用越多，越说明它是核心知识节点。Backlinks 的数量 = 知识重要性的一个代理指标。</p>
+
+<div class="info-box">
+<span class="label">技巧</span>
+<p>Backlinks 面板有 "展开/折叠" 开关。展开模式会显示引用发生的上下文段落，而不只是文件名。这在找"为什么被引用"时非常有用。</p>
+</div>
+
+<h2>3. 搜索 — 当你不确定在哪的时候</h2>
+
+<p>LLM Wiki 的 Query 步骤通过 LLM 搜索（LLM 读 index → 定位文章 → 综合回答），但有些时候你想自己在 Obsidian 里搜索：</p>
+
+<ul>
+  <li><strong>快速定位</strong> — Cmd+O（打开快速切换）输入文件名或片段</li>
+  <li><strong>全文搜索</strong> — Cmd+Shift+F，搜所有文件的内容</li>
+  <li><strong>路径搜索</strong> — 在搜索框输入 <code>path:wiki/</code> 只搜 wiki 内容，<code>path:raw/</code> 只搜原始资料</li>
+</ul>
+
+<p><strong>什么时候自己搜，什么时候让 LLM 搜：</strong></p>
+<ul>
+  <li>你知道大概在哪 → 自己搜（更快）</li>
+  <li>你不知道跨了哪些 topic → 让 LLM 搜（它会读 index + 多篇文章）</li>
+  <li>你要确认某个具体事实 → 自己搜</li>
+  <li>你要综合多个来源的分析 → 让 LLM 做</li>
+</ul>
+
+<h2>4. Canvas — 视觉化理解复杂关系</h2>
+
+<p>当你理解了 graph view 之后，Canvas 是下一步。它是一个无限画板，可以把 wiki 里的文章拖进去，自由排列、添加备注、画箭头。</p>
+
+<p><strong>什么时候用 Canvas：</strong></p>
+<ul>
+  <li>你想看清某个跨 topic 的整体结构（比如 "从 GPT-3 到 gstack 的进化链条"）</li>
+  <li>你在做某个研究，想先画再写</li>
+  <li>你想把 graph view 里的集群手动整理成可展示的图</li>
+</ul>
+
+<p><strong>和 graph view 的区别：</strong>Graph view 是自动生成的——每篇文章一个节点，有引用就连线。Canvas 是手动的——你决定放什么、怎么排列、加什么备注。Graph view 用于发现，Canvas 用于理解。</p>
+
+<h2>5. Daily Notes 和 Templates — 快速捕获入口</h2>
+
+<p>你启用了 Daily Notes 和 Templates 插件。对于 LLM Wiki 工作流：</p>
+
+<ul>
+  <li><strong>Daily Notes</strong> — 不适合作为 wiki 内容（它们不是结构化的知识），但适合作为"草稿箱"：看到一篇好文章来不及 ingest 时，先把链接丢进 daily note，以后有空再处理</li>
+  <li><strong>Templates</strong> — 你的 <code>references/</code> 目录里已经有了几个模板（raw-template、article-template、archive-template、index-template）。当你自己需要创建结构化笔记时，可以直接用 <code>Cmd+N → 插入模板</code></li>
+</ul>
+
+<h2>6. Claudian 插件</h2>
+
+<p>你已经安装了 Claudian 插件，它让你在 Obsidian 内直接和 LLM 对话。这意味着：</p>
+
+<ul>
+  <li>你可以在 Obsidian 里发起 Query，不用切出 app</li>
+  <li>LLM 的回答可以直接写入当前打开的笔记</li>
+  <li>Graph view 和 LLM 回答在同一个窗口里——你可以边问边看</li>
+</ul>
+
+<p><strong>对本工作流的影响：</strong>Claudian 让 "Obsidian is the IDE" 这个比喻更完整了——你不再需要在一个窗口里跑 LLM 对话、在另一个窗口里看 Obsidian。两者合一。</p>
+
+<h2>自测</h2>
+
+<div class="quiz-block">
+<h4>题目 1/3</h4>
+<p><strong>什么时候用 Local Graph 而不是 Global Graph？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">看整个 vault 结构时</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">看某篇文章的引用邻居时</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">永远用 Global，Local 没用</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>题目 2/3</h4>
+<p><strong>Backlinks 面板的 Expanded 模式比 Collapsed 模式多显示什么？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">更多文件名</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">引用发生的上下文段落</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">被引用的次数统计</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>题目 3/3</h4>
+<p><strong>什么情况下应该让 LLM 搜而不是自己搜？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">永远自己搜更快</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">当问题需要综合多个来源的分析时</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">永远让 LLM 搜更准确</button></li>
+</ol>
+</div>
+
+<hr>
+
+<h2>今日任务</h2>
+
+<p>在 Obsidian 里做两件事：</p>
+<ol>
+  <li>打开 <strong>Local Graph</strong>（<code>Cmd+Opt+G</code>），定位到 <code>wiki/knowledge-management/llm-wiki.md</code>，看它和哪些节点相连</li>
+  <li>打开 Backlinks 面板，找到一篇被引用最多的文章，展开模式看它在哪些上下文中被引用</li>
+</ol>
+
+<br>
+<hr>
+<p style="color: #666; font-size: 0.85em;"><strong>第 6 课完</strong> — 下一课：深度研究工作流</p>
+
+<script>
+function checkQuiz(btn, answers) {
+  var parent = btn.closest('.quiz-block');
+  var buttons = parent.querySelectorAll('button');
+  buttons.forEach(function(b, i) { b.style.background = answers[i] ? '#d4edda' : (b === btn ? '#f8d7da' : ''); });
+}
+</script>
+</body>
+</html>

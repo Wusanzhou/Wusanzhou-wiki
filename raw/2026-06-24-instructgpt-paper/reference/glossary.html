@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 — InstructGPT 学习</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .alpha-nav { margin: 1rem 0; }
+  .alpha-nav a { margin-right: 0.6rem; font-size: 1.1em; }
+</style>
+</head>
+<body>
+
+<h1>术语表</h1>
+<p>InstructGPT 论文中的核心术语，中英对照。<br>
+<strong>使用规则：</strong>术语首次在课程中出现时格式为 <strong>中文（English）</strong>，之后统一使用中文。避开「避免使用」列中的译法。</p>
+
+<div class="alpha-nav">
+  <a href="#L">L</a> <a href="#R">R</a> <a href="#S">S</a>
+  <a href="#J">J</a> <a href="#H">H</a> <a href="#F">F</a> <a href="#X">X</a> <a href="#M">M</a> <a href="#Q">Q</a>
+</div>
+
+<hr>
+
+<h2 id="L">L</h2>
+
+<div class="glossary-entry">
+  <div class="term">语言模型 <span class="en">Language Model (LM)</span></div>
+  <div class="definition">给定前面一段文字，预测下一个词是什么的模型。GPT 系列都是语言模型——输入一段文本，输出下一个最可能的词（token）。</div>
+  <div class="avoid">避免：大语言模型（那是 LLM，在此泛指）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">对齐 <span class="en">Alignment</span></div>
+  <div class="definition">让 AI 模型的行为与用户的真实意图和价值观保持一致。语言模型天然会预测下一个词，但用户要的不是"预测下一个词"，而是"完成我的任务"。对齐就是弥合这个差距。</div>
+  <div class="avoid">避免：校准，匹配</div>
+</div>
+
+<h2 id="R">R</h2>
+
+<div class="glossary-entry">
+  <div class="term">人类反馈的强化学习 <span class="en">RLHF — Reinforcement Learning from Human Feedback</span></div>
+  <div class="definition">一种训练方法：让人类对 AI 的多个输出进行排序（哪个更好），然后用这个排序信号来训练 AI。本论文的核心贡献就是把它规模化应用到 GPT-3 上。</div>
+  <div class="avoid">避免：人类反馈强化（不完整，缺少"学习"）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">监督微调 <span class="en">Supervised Fine-Tuning (SFT)</span></div>
+  <div class="definition">RLHF 的第一步。让人工标注员写下"对于某个指令应该如何回答"的示范，然后用这些示范数据来微调 GPT-3。结果叫 SFT 模型。</div>
+  <div class="avoid">避免：有监督精调（太啰嗦），SFT 可以直接用</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">奖励模型 <span class="en">Reward Model (RM)</span></div>
+  <div class="definition">RLHF 的第二步。一个用来"打分"的模型——给它一段 AI 回复，它输出一个分数表示这段回复有多好。用人类排序数据训练。</div>
+  <div class="avoid">避免：奖励函数（不是函数，是一个神经网络模型）</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">强化学习 <span class="en">Reinforcement Learning (RL)</span></div>
+  <div class="definition">一种机器学习范式：智能体通过做动作、得到奖励/惩罚信号来学习。不同于监督学习——它没有"标准答案"，只有"做得好不好"的反馈。</div>
+  <div class="avoid">避免：增强学习（旧译名）</div>
+</div>
+
+<h2 id="S">S</h2>
+
+<div class="glossary-entry">
+  <div class="term">预训练 <span class="en">Pre-training</span></div>
+  <div class="definition">模型在大规模互联网文本上的初始训练阶段。GPT-3 在海量网页、书籍、代码上学习"预测下一个词"，获得了基本的语言能力和知识。预训练是昂贵的、一次性的。</div>
+  <div class="avoid">避免：预训练和微调不要混为一谈</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">微调 <span class="en">Fine-tuning</span></div>
+  <div class="definition">在预训练好的模型上，用特定任务的数据再做一次小规模训练，让模型适应新任务。比从头训练便宜得多。</div>
+  <div class="avoid">避免：精调（虽然准确但不如微调通用）</div>
+</div>
+
+<h2 id="J">J</h2>
+
+<div class="glossary-entry">
+  <div class="term">近端策略优化 <span class="en">PPO — Proximal Policy Optimization</span></div>
+  <div class="definition">一种强化学习算法。它每次更新时限制步长，避免"改太多导致模型崩溃"。InstructGPT 用它来根据奖励模型的打分来优化 SFT 模型。</div>
+  <div class="avoid">避免：不要翻译，直接用 PPO</div>
+</div>
+
+<h2 id="H">H</h2>
+
+<div class="glossary-entry">
+  <div class="term">幻觉 <span class="en">Hallucination</span></div>
+  <div class="definition">模型"编造"不真实的信息——看起来像模像样，但事实是错的。比如编造一个不存在的论文、引用错误的数据。</div>
+  <div class="avoid">避免：瞎编，胡说（不够专业）</div>
+</div>
+
+<h2 id="F">F</h2>
+
+<div class="glossary-entry">
+  <div class="term">对齐税 <span class="en">Alignment Tax</span></div>
+  <div class="definition">进行对齐训练（RLHF）后，模型在一些传统 NLP 基准测试上性能下降的现象。就像交税一样——为了"变得听话"付出了一些"变得更笨"的代价。</div>
+  <div class="avoid">避免：对齐代价（不准确）</div>
+</div>
+
+<h2 id="X">X</h2>
+
+<div class="glossary-entry">
+  <div class="term">标注员 <span class="en">Labeler</span></div>
+  <div class="definition">本论文中，被雇佣来写示范回答和排序 AI 输出的人类。InstructGPT 用了约 40 个外包标注员。他们的判断质量直接影响模型质量。</div>
+  <div class="avoid">避免：标注者，标签工</div>
+</div>
+
+<h2 id="M">M</h2>
+
+<div class="glossary-entry">
+  <div class="term">提示 <span class="en">Prompt</span></div>
+  <div class="definition">用户输入给语言模型的指令或问题。InstructGPT 的关键创新之一是使用真实用户提交给 OpenAI API 的 prompt 作为训练数据，而非人工构造的数据。</div>
+  <div class="avoid">避免：提示词，输入（太宽泛）</div>
+</div>
+
+<h2 id="Q">Q</h2>
+
+<div class="glossary-entry">
+  <div class="term">KL 散度惩罚 <span class="en">KL Divergence Penalty</span></div>
+  <div class="definition">PPO 训练中的一种约束：限制模型更新幅度，防止模型"走火入魔"——为了刷高分而输出奇怪的内容。保证模型不会离 SFT 模型太远。</div>
+  <div class="avoid">避免：KL 距离（不准确）</div>
+</div>
+
+<hr>
+
+<div class="footer-info">
+  <p>术语表会随课程进展持续更新。当前覆盖：第 1 课所需概念。</p>
+  <p><a href="../lessons/0001-paper-overview.html">→ 回到第 1 课</a></p>
+</div>
+
+</body>
+</html>

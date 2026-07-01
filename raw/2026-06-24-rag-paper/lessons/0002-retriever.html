@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课：检索器 — 怎么找到相关资料</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 2 课：检索器 怎么找到相关资料</h1>
+<p>上节课讲了 RAG 的思路：先查资料，再生成回答。这节课拆解第一步——检索器。</p>
+
+<hr>
+
+<h2>检索器的任务</h2>
+
+<p>很简单：</p>
+
+<pre>
+输入：一个自然语言问题（"2022 年世界杯冠军是谁？"）
+输出：知识库中最相关的几段文字（Top-K 文档）
+</pre>
+
+<p>难在怎么做。知识库里有几百万甚至上千万个文档段落，怎么在几分之一秒内找到最相关的那几个？</p>
+
+<h2>论文用了什么：DPR 检索器</h2>
+
+<p>论文用的是 <strong>DPR（Dense Passage Retriever，稠密段落检索器）</strong>。别被名字唬住，核心思想很直观：</p>
+
+<div class="highlight-box">
+<strong>把问题和你可能要找的文档都转成数字向量（一串数字），然后在向量空间里找距离最近的。</strong><br>
+问题和相关文档的向量"长得像"，不相关文档的向量"长得不像"。
+</div>
+
+<p>打个比方：</p>
+
+<blockquote>
+想象你把图书馆里每一本书都拍了一张"内容特征照"。现在有人问"关于足球的书在哪？"，你不需要一本本翻书——你只需要把"关于足球"也拍一张特征照，然后在所有照片里找最相似的几张。
+</blockquote>
+
+<h2>稠密检索 vs 稀疏检索</h2>
+
+<p>论文对比了两种检索方式：</p>
+
+<table>
+  <tr><th></th><th>稀疏检索（BM25）</th><th>稠密检索（DPR）</th></tr>
+  <tr><td>原理</td><td>关键词匹配——"问题里有'世界杯'，这篇文档里也有'世界杯'"</td><td>语义匹配——"足球"和"世界杯"在向量空间里很接近，不需要同一个词</td></tr>
+  <tr><td>优点</td><td>快，不需要训练</td><td>能理解同义词和语义相似</td></tr>
+  <tr><td>缺点</td><td>词汇不匹配就找不到</td><td>需要训练，需要 GPU</td></tr>
+  <tr><td>例子</td><td>问"新冠肺炎"搜不到只说"COVID-19"的文档</td><td>自动知道它们是同一件事</td></tr>
+</table>
+
+<p>论文的实验结果显示：<strong>DPR 在几乎所有任务上都显著优于 BM25。</strong></p>
+
+<h2>检索器是怎么训练的</h2>
+
+<p>DPR 使用了一个叫 <strong>双编码器（bi-encoder）</strong> 的结构：</p>
+
+<pre>
+问题 "世界杯冠军？"              Wikipedia 段落 "2022年FIFA..."
+     │                                    │
+     ▼                                    ▼
+  问题编码器                         文档编码器
+  (BERT)                            (BERT)
+     │                                    │
+     ▼                                    ▼
+  [0.12, -0.34, ...]             [0.15, -0.30, ...]
+  (768 维向量)                    (768 维向量)
+     │                                    │
+     └────────── 计算相似度 ──────────────┘
+                    │
+                    ▼
+            相似度 = 0.92 → 高分！这段文档很相关
+</pre>
+
+<p>训练时用的数据是：已知某个问题和某段文档是匹配的，让两个编码器学会给匹配的 pair 打高分、给不匹配的打低分。</p>
+
+<p>论文用的知识库是 2018 年 12 月的 Wikipedia 全量——约 <strong>2100 万个段落</strong>。检索时用 FAISS（Facebook 的向量搜索库）做快速最近邻搜索。</p>
+
+<h2>一个关键设计：查询编码器能被更新，文档编码器不动</h2>
+
+<p>论文在训练 RAG 时做了一个重要决策：</p>
+
+<pre>
+文档编码器（Document Encoder）  →  冻结，不更新
+                                    ↑ 因为 Wikipedia 有 2100 万段，
+                                       每段都重新编码成本太高
+
+查询编码器（Query Encoder）    →  可以被微调
+                                    ↑ 训练时只更新这一侧，
+                                       让"问题向量"学会适应生成器的需求
+</pre>
+
+<p>这意味着检索器在训练过程中学会了：<strong>不是找"字面上最相关"的文档，而是找"对生成器最有帮助"的文档。</strong></p>
+
+<div class="info-box">
+<span class="label">这就是端到端训练的核心价值</span>
+<p>如果检索器和生成器分开训练，检索器只学会找"语义相似"的文档。但联合训练后，检索器学会了找"生成器能利用"的文档——语义相似但不是最佳参考资料的东西会被降权。</p>
+</div>
+
+<h2>检索器的三个关键指标</h2>
+
+<ul>
+  <li><strong>Top-K 准确率</strong>：前 K 个结果里有没有正确答案——论文发现 top-5 已经足够好</li>
+  <li><strong>检索速度</strong>：从 2100 万段里找回要多久——FAISS 让这个在毫秒级完成</li>
+  <li><strong>泛化能力</strong>：在训练数据里没见过的主题上检索效果如何——DPR 表现不错</li>
+</ul>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：稠密检索（DPR）和稀疏检索（BM25）的核心区别是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. DPR 更快，BM25 更准</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. DPR 用语义向量匹配（懂同义词），BM25 用关键词匹配</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. DPR 只能搜英文，BM25 能搜所有语言</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. DPR 不需要知识库，BM25 需要</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：为什么训练时文档编码器被"冻结"不更新？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 文档编码器已经足够完美</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. 文档编码器由 OpenAI 提供，不允许修改</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. Wikipedia 有 2100 万段文档，每段重新编码计算成本太高</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 冻结后检索速度更快</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：端到端训练让检索器学会了什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 找字面上最相似的文档</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">B. 找"对生成器最有帮助"的文档，而非单纯语义相似</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">C. 为每个用户定制专属知识库</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 自动生成新的 Wikipedia 页面</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a></p>
+  <p style="margin-top:1rem;">有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0001-rag-overview.html">← 第 1 课：RAG 全景</a></span>
+  <span>下一课：RAG 的两种生成模式 →</span>
+</nav>
+
+</body>
+</html>

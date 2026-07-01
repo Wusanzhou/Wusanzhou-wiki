@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：Archive 与知识复利</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：Archive 与知识复利</h1>
+<p><strong>核心问题：</strong>什么时候把 LLM 的回答变成永久的 wiki 页面？为什么这能产生"复利"？</p>
+
+<hr>
+
+<h2>回顾：你已经做了一次 Archive</h2>
+
+<p>第 3 课结束时，你问了一个跨 topic 的好问题（Skills vs Agent），得到的回答因为质量高，你决定要 Archive。我当时做了这件事：</p>
+
+<ol>
+  <li><strong>写成独立页面</strong> — <code>wiki/agent-engineering/skills-vs-agent.md</code></li>
+  <li><strong>更新 index</strong> — 在 知识库索引.md 的 agent-engineering 下加了 <code>[Archived]</code> 条目</li>
+  <li><strong>追加 log</strong> — 记录归档时间</li>
+</ol>
+
+<p>这就是完整的 Archive 流程。你现在已经亲手走过一遍了。这节课我们把"为什么"讲清楚，然后给你一个决策框架来判断什么时候该 Archive。</p>
+
+<h2>Archive vs Ingest：两个互补的操作</h2>
+
+<div class="info-box">
+<span class="label">关键区别</span>
+<p>Ingest 是整合，Archive 是保存。两者都是知识复利的引擎，但机制不同。</p>
+</div>
+
+<table>
+  <tr><th>维度</th><th>Ingest</th><th>Archive</th></tr>
+  <tr><td><strong>触发时机</strong></td><td>读到新资料（文章、论文、文档）</td><td>获得高质量的回答（LLM 的分析和综合）</td></tr>
+  <tr><td><strong>输出形式</strong></td><td>更新/创建 wiki 文章，级联更新相关页面</td><td>创建独立的新页面，标注 [Archived]</td></tr>
+  <tr><td><strong>永久性</strong></td><td>参与级联更新——后续 Ingest 可能修改它</td><td>点快照——不参与级联更新，内容不会被动修改</td></tr>
+  <tr><td><strong>做的人</strong></td><td>LLM（你只需要提供源文件）</td><td>LLM（但你决定"这个值得存档"）</td></tr>
+  <tr><td><strong>你 wiki 里例子</strong></td><td>GStack 文章（编译自 Garry Tan 的 README）</td><td>Skills vs Agent（来自你和 LLM 的对话）</td></tr>
+</table>
+
+<p><strong>为什么 Archive 是独立页面？</strong>因为对话是不可重复的。两段不同的对话，即使问同一个问题，LLM 的回答也可能不同。Archive 保留的是"那个时间点、那个对话上下文里，LLM 给出的一次特定分析"。把它写成独立页面意味着：</p>
+<ul>
+  <li>它不会在后续 Ingest 中被覆盖</li>
+  <li>它保留了当时的思考角度，即使后来有新的知识补充进来</li>
+  <li>它作为"一次特定的推理路径"有独立价值</li>
+</ul>
+
+<h2>Archive 的复利效应</h2>
+
+<p>一个 Archive 页面的价值不是单次的。每次你 Archive 一个高质量回答，它在做三件事：</p>
+
+<h3>1. 让未来同一问题的回答更好</h3>
+<p>以后有人问"Skills 和 Agent 有什么区别"，LLM 会读 skills-vs-agent.md，基于已有分析提供更精确的答案，而不是从头生成。</p>
+
+<h3>2. 让新 Ingest 的级联更丰富</h3>
+<p>如果一个新 source 涉及 Workflow vs Agent 的话题，LLM 在级联更新时会注意到 skills-vs-agent.md 有相关内容，虽然不修改它，但可以在新文章中引用它。</p>
+
+<h3>3. 让 Graph View 更强大</h3>
+<p>Obsidian 的 graph view 会显示 skills-vs-agent.md 的连线和引用关系。1 个 Archive 可能连接 4-5 个其他节点，整个网络密度增加。</p>
+
+<p><strong>数学上的复利：</strong>每次 Archive 增加的不仅是 1 个文件，而是 <code>1 + 引用数 + index 条目 + log 条目</code> 个知识连接点。随时间累积，连接点数量远大于文章数量本身。</p>
+
+<h2>决策框架：这个回答值得 Archive 吗？</h2>
+
+<p>不是每个好回答都需要 Archive。用这三个问题判断：</p>
+
+<div class="highlight-box">
+<h3>Archive 三问</h3>
+<ol>
+  <li><strong>可复用性</strong> — 这个答案以后还会有人问/查吗？</li>
+  <li><strong>跨领域性</strong> — 它连接了多少个 topic？</li>
+  <li><strong>不可替代性</strong> — 它是否包含独特的分析角度，不是简单从某篇文章里能提取到的？</li>
+</ol>
+</div>
+
+<p><strong>评分指南：</strong></p>
+<ul>
+  <li><strong>3/3</strong> → 必须 Archive。例如：<em>"从 GPT-3 到 gstack 的进化链条"</em>（连接 3 个 topic、包含独特叙事、以后反复用到）</li>
+  <li><strong>2/3</strong> → 推荐 Archive。例如：<em>"Skills vs Agent"</em>（可复用 + 跨领域，但核心论点可从现有文章推导）</li>
+  <li><strong>1/3</strong> → 可以考虑，但不 Archive 也无妨</li>
+  <li><strong>0/3</strong> → 不 Archive。例如：<em>"gstack 有多少个 specialists？"</em>（纯事实性回答，已有的 wiki 文章里就有）</li>
+</ul>
+
+<h2>实操练习：来判断这几个</h2>
+
+<div class="quiz-block">
+<h4>练习 1/3</h4>
+<p><strong>对话：</strong>"Building Effective Agents 的评估器-优化器模式，和 gstack 的 /review + /qa 循环，本质上是什么关系？"<br><br>
+<strong>LLM 回答：</strong>深入对比了两者的结构和一个强调"必须有人类定义质量标准"、一个强调"自动化审查链"的差异。<br><br>
+<strong>这个值得 Archive 吗？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">✅ 值 — 连接 2 个 topic + 独特分析角度 + 可复用</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">❌ 不值 — 这只是 Ingest 应该覆盖的内容</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">🤔 不确定</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>练习 2/3</h4>
+<p><strong>对话：</strong>"帮我总结一下 LLM Wiki 的三个核心操作。"<br><br>
+<strong>LLM 回答：</strong>概括了 Ingest / Query / Lint，基本是 llm-wiki.md 文章的摘要。<br><br>
+<strong>这个值得 Archive 吗？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">✅ 值 — 总结得很清楚</button></li>
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">❌ 不值 — 纯事实性回答，已有 wiki 文章覆盖</button></li>
+</ol>
+</div>
+
+<div class="quiz-block">
+<h4>练习 3/3</h4>
+<p><strong>对话：</strong>"对比 RAG 和 GBrain，它们都是知识检索，但一个用在推理时一个用在构建时。这引申出了一个更大的命题：Agent 需要两种知识——运行时的知识和经验的知识。分别对应什么设计模式？"<br><br>
+<strong>LLM 回答：</strong>深入分析了运行时知识（RAG、缓存、上下文注入）vs 经验知识（GBrain、learning records、human reflection）的架构差异，并引用了 5 篇文章交叉验证。<br><br>
+<strong>这个值得 Archive 吗？</strong></p>
+<ol class="quiz-options">
+  <li><button onclick="checkQuiz(this, [true, false, false, false])">✅ 值 — 3/3：可复用、跨 3 个 topic、视角独特</button></li>
+  <li><button onclick="checkQuiz(this, [false, false, false, false])">❌ 不值</button></li>
+</ol>
+</div>
+
+<hr>
+
+<h2>今日任务</h2>
+
+<p>回顾你最近和 LLM 的对话，找出一个你学到了新东西的回答，用 Archive 三问评估：</p>
+<ul>
+  <li>可复用吗？</li>
+  <li>跨领域吗？</li>
+  <li>有独特分析吗？</li>
+</ul>
+<p>如果得分 ≥ 2，告诉我，我来替你 Archive。</p>
+
+<p>如果你能自己做一次（告诉 LLM "把这个回答存档到 wiki"），那就更好了。</p>
+
+<br>
+<hr>
+<p style="color: #666; font-size: 0.85em;"><strong>第 4 课完</strong> — 下一课：Lint 与 wiki 健康维护</p>
+
+<script>
+function checkQuiz(btn, answers) {
+  var parent = btn.closest('.quiz-block');
+  var buttons = parent.querySelectorAll('button');
+  buttons.forEach(function(b, i) { b.style.background = answers[i] ? '#d4edda' : (b === btn ? '#f8d7da' : ''); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：完整的叙事 — 从 GPT-3 到 ChatGPT</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：从 GPT-3 到 ChatGPT 的完整叙事</h1>
+<p>两篇论文学完了。这节课把它们串成一条完整的故事线。</p>
+
+<hr>
+
+<h2>两篇论文回顾</h2>
+
+<table>
+  <tr><th></th><th>GPT-3 (2020.5)</th><th>InstructGPT (2022.3)</th></tr>
+  <tr><td>核心问题</td><td>怎么让模型不做微调也能完成任务？</td><td>怎么让模型听懂人话并好好回答？</td></tr>
+  <tr><td>核心答案</td><td>把模型做到 175B，在 prompt 里给示例</td><td>SFT 示范 + RM 排序 + PPO 优化</td></tr>
+  <tr><td>解决了什么</td><td>消除了"每个任务微调一次"的范式</td><td>解决了"模型会续写但不会当助手"的问题</td></tr>
+  <tr><td>没解决什么</td><td>不听话、编造事实、不会推理</td><td>偏见、盲从错误前提、过度谨慎</td></tr>
+</table>
+
+<h2>为什么必须先有 GPT-3 才有 InstructGPT</h2>
+
+<p>InstructGPT 不能凭空出现。GPT-3 提供了三个前提条件：</p>
+
+<pre>
+GPT-3 贡献的             InstructGPT 在此基础上做的
+─────────────────────────────────────────────────
+① 175B 规模              →  足够大的"大脑"才有东西可对齐
+                           小模型用 RLHF 效果远不如大模型
+
+② 上下文学习能力         →  SFT 把"需要示例→听指令就行"
+                           相当于把上下文学习固化成了行为模式
+
+③ 预训练的知识广度       →  RM 只需要教"什么是好的回答方式"
+                           不需要再教世界知识
+</pre>
+
+<div class="highlight-box">
+<strong>一句话：GPT-3 提供了"能力"，InstructGPT 提供了"方向"。</strong><br>
+GPT-3 知道自己能做什么，InstructGPT 知道了用户想让它做什么。
+</div>
+
+<h2>完整时间线</h2>
+
+<pre>
+2018    GPT-1: 1.17 亿参数，证明了预训练 + 微调可行
+2019    GPT-2: 15 亿参数，发现了 zero-shot 的苗头
+2020.5  GPT-3: 1750 亿参数，大规模涌现了上下文学习能力  ← 你在学的这篇
+2020.7  GPT-3 API 上线，OpenAI 开始收集真实用户 prompt
+        发现：用户不按论文里的"标准格式"提问，prompt 五花八门
+2022.3  InstructGPT: 用真实用户 prompt 做 RLHF，模型会听话了  ← 你学完的那篇
+2022.11 ChatGPT: InstructGPT 的工程化落地，开放给公众
+2023.3  GPT-4: 更强的底座 + 更强的 RLHF
+</pre>
+
+<h2>一个思想实验</h2>
+
+<p>假设你是一个在 2020 年 5 月读到 GPT-3 论文的 NLP 研究员。你会怎么看待这个领域？</p>
+
+<p>你可能会觉得：GPT-3 很厉害，但它是一个"未驯服的野兽"——它什么都能做，但很难控制。你需要精心设计 prompt、给大量示例、反复试错才能得到想要的输出。</p>
+
+<p>然后 2022 年的 InstructGPT 论文告诉你：不用那么麻烦了。我们用 RLHF 驯服了这只野兽。它现在听人话了。</p>
+
+<p>这就是两篇论文合在一起讲的故事：<strong>先有力量，再学会控制力量。</strong></p>
+
+<h2>两篇课程的知识融合</h2>
+
+<p>现在你应该能回答这些问题了：</p>
+
+<ul>
+  <li>ChatGPT 为什么能听懂人话？→ GPT-3 有上下文学习能力 + InstructGPT 的 SFT 把它固化成了指令跟随</li>
+  <li>ChatGPT 为什么有时候编造事实？→ GPT-3 是续写器不是数据库 + InstructGPT 的 RLHF 只优化了"好听"没优化"真实"</li>
+  <li>小模型能用 RLHF 吗？→ 可以，但效果差很多——GPT-3 的 175B 规模是 RLHF 效果好的前提</li>
+  <li>为什么叫"涌现能力"？→ 某些能力（上下文学习）不是被特意训练的，是规模大了之后自发产生的</li>
+</ul>
+
+<hr>
+
+<h2>结课测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：GPT-3 和 InstructGPT 的关系最准确的描述是？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 两个完全独立的项目，没有关系</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. InstructGPT 是 GPT-3 的替代品，用了完全不同的技术</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. GPT-3 提供能力（上下文学习），InstructGPT 提供方向（对齐训练）</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. InstructGPT 比 GPT-3 小很多，是降级版</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：在 GPT-3 → InstructGPT → ChatGPT 这条线里，哪一步解决了"模型不听指令"的问题？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. GPT-3 的预训练</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. InstructGPT 的 RLHF（SFT + RM + PPO）</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. ChatGPT 的产品化包装</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. GPT-3 的 few-shot learning</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：ChatGPT 编造事实的根因是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. RLHF 训练时标注员教它编造</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. ChatGPT 的服务器性能不够</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. GPT-3 本质是续写器不是事实数据库，RLHF 只优化了"好听"没优化"真实"</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. OpenAI 故意让它编造以提高用户粘性</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://arxiv.org/abs/2303.08774" target="_blank">GPT-4 Technical Report</a> · <a href="https://arxiv.org/abs/2201.11903" target="_blank">Chain-of-Thought Prompting</a></p>
+  <p>这两篇论文的课程到此结束。有后续问题随时可以问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0003-capability-boundaries.html">← 第 3 课：能力边界</a></span>
+  <span></span>
+</nav>
+
+</body>
+</html>

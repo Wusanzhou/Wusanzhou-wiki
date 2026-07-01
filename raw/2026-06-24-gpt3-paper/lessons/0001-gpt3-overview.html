@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：GPT-3 论文全景 — 规模本身是一种能力</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：GPT-3 论文全景概览</h1>
+<p><strong>论文：</strong><em>Language Models are Few-Shot Learners</em><br>
+<strong>作者：</strong>Tom B. Brown 等（31 位作者，OpenAI）<br>
+<strong>发表时间：</strong>2020 年 5 月 · <strong>论文编号：</strong>arXiv:2005.14165</p>
+
+<hr>
+
+<h2>从你已经知道的开始</h2>
+
+<p>上一门课学的 InstructGPT，它的底座模型就是 GPT-3。回顾一下：</p>
+
+<pre>
+GPT-3（175B 续写器）→ SFT → RM → PPO → InstructGPT（会听话的助手）
+    ↑
+ 你现在学的这篇
+</pre>
+
+<p>GPT-3 被 InstructGPT 论文称为"未对齐的底座"——虽然续写能力强，但不会听指令。可问题来了：</p>
+
+<div class="highlight-box">
+<strong>如果一个模型连"听指令"都做不到，OpenAI 为什么要花几百万美元训练它？</strong><br>
+答案就是这篇论文的核心发现：当模型大到一定程度，它<strong>自己就会"悟出"怎么做任务</strong>——不需要额外训练。
+</div>
+
+<h2>核心创新：少样本学习</h2>
+
+<p>在 GPT-3 之前，要让模型完成一个 NLP 任务（比如翻译、分类、问答），标准做法是：</p>
+
+<pre>
+1. 准备几千到几万条标注数据
+2. 在预训练模型上做微调
+3. 得到针对这个任务的专用模型
+</pre>
+
+<p>GPT-3 提出了一种完全不同的方式：<strong>根本不做微调，只靠提示词里给的几个例子就能完成任务。</strong></p>
+
+<p>这个能力叫 <strong>上下文学习（In-Context Learning）</strong>——模型读了你 prompt 里的几个示例，就"临时学会了"这个任务。</p>
+
+<h2>三种模式：Zero-Shot / One-Shot / Few-Shot</h2>
+
+<p>论文区分了三种不用微调的使用方式：</p>
+
+<table>
+  <tr><th>模式</th><th>给了什么</th><th>例子（翻译任务）</th></tr>
+  <tr>
+    <td><strong>Zero-Shot</strong><br>零样本</td>
+    <td>只给任务描述，不给示例</td>
+    <td style="font-size:0.85em;">"把这句话翻译成英文：今天天气很好"<br>→ 模型直接翻</td>
+  </tr>
+  <tr>
+    <td><strong>One-Shot</strong><br>单样本</td>
+    <td>任务描述 + 1 个示例</td>
+    <td style="font-size:0.85em;">"把中文翻译成英文。<br>你好 → Hello<br>今天天气很好 →"<br>→ 模型照着示例翻</td>
+  </tr>
+  <tr>
+    <td><strong>Few-Shot</strong><br>少样本</td>
+    <td>任务描述 + 若干个示例（通常 10-50 个）</td>
+    <td style="font-size:0.85em;">同上，但给 10 个翻译示例<br>→ 模型学得更准</td>
+  </tr>
+</table>
+
+<div class="info-box">
+<span class="label">关键点</span>
+<p>这三种方式<strong>都不更新模型参数</strong>。模型没有被重新训练，它只是在"看"了你的示例后临时调整了自己的行为。就像你给一个人看了几个例子，他说"我懂了"，然后就开始干活。</p>
+</div>
+
+<h2>为什么规模是关键</h2>
+
+<p>论文训练了 8 个不同大小的模型，从 125M 到 175B 参数，发现了一个惊人的规律：</p>
+
+<pre>
+模型大小 →  125M    350M    1.3B    2.7B    6.7B    13B    175B
+少样本能力 → 很弱    弱      一般    一般    较好    强     很强
+</pre>
+
+<p>小模型（125M）做 few-shot 几乎没有效果。但 175B 的 GPT-3 在 few-shot 下可以<strong>媲美甚至超越之前需要微调才能达到的最佳结果</strong>。</p>
+
+<p>这个现象后来被称为 <strong>涌现能力（Emergent Abilities）</strong>——某些能力不是线性增长的，而是在某个规模门槛处突然出现。模型不到那个大小，就是不会；一过了那个大小，突然就通了。</p>
+
+<h2>GPT-3 能做什么</h2>
+
+<p>论文在大量的 NLP 任务上测试了 GPT-3，挑几个最有代表性的：</p>
+
+<table>
+  <tr><th>任务类型</th><th>表现</th></tr>
+  <tr><td>翻译</td><td>英语翻其他语言很强；翻成英语弱一些</td></tr>
+  <tr><td>常识问答（TriviaQA）</td><td>Few-shot 接近当时最好的微调模型</td></tr>
+  <tr><td>阅读理解（LAMBADA）</td><td>Zero-shot 创了新纪录</td></tr>
+  <tr><td>三位数算术</td><td>能直接算，不需要专门训练</td></tr>
+  <tr><td>生成新闻文章</td><td>人类难以分辨是 AI 写的还是人写的</td></tr>
+  <tr><td>用生造词造句</td><td>给了定义后能正确使用新词</td></tr>
+</table>
+
+<h2>GPT-3 不能做什么</h2>
+
+<p>论文也非常诚实地记录了失败的地方：</p>
+
+<ul>
+  <li>某些推理任务（自然语言推理）few-shot 仍然落后很多</li>
+  <li>没有真正"理解"——它是在模式匹配，不是推理</li>
+  <li>可能记住训练数据中的测试题目（数据污染问题）</li>
+  <li>会生成偏见、有毒、虚假内容</li>
+</ul>
+
+<h2>这篇论文的历史意义</h2>
+
+<p>在 GPT-3 之前，NLP 的主流范式是"预训练 + 微调"——你得为每个任务准备数据、做微调。GPT-3 证明了<strong>不需要微调，把模型做得足够大，然后给几个例子就行</strong>。</p>
+
+<p>这直接改变了整个行业的思考方式：<strong>与其给每个任务训练一个专用模型，不如训练一个超大通用模型，然后在 prompt 里告诉它要做什么。</strong></p>
+
+<p>你现在用的 ChatGPT 和 Claude，底层逻辑都源于这个转变。</p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：GPT-3 的"少样本学习"（Few-Shot）不需要做什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 准备任务描述</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 在 prompt 中给几个示例</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 对模型做微调（更新参数）</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 理解 prompt 中的任务要求</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：Zero-Shot 和 Few-Shot 的核心区别是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. Zero-Shot 用了更小的模型</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. Zero-Shot 需要微调，Few-Shot 不需要</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. Zero-Shot 只给任务描述不给示例，Few-Shot 给任务描述加若干个示例</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. Zero-Shot 翻译效果比 Few-Shot 更好</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题："涌现能力"指的是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 模型在新任务上做微调后变强了</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 多个小模型组合起来效果比一个大模型好</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 模型参数达到某个规模时，某些能力突然出现——小模型没有，大模型突然就有了</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 人类给模型更多训练数据后模型变好了</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://github.com/openai/gpt-3" target="_blank">OpenAI GPT-3 官方仓库</a></p>
+  <p>有不懂的？直接问我——我就是你学这篇论文的老师。</p>
+</div>
+
+<nav class="nav-links">
+  <span></span>
+  <span>下一课：上下文学习 — 模型如何"临时学会"任务 →</span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>术语表 — RAG 学习</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>术语表</h1>
+<p>RAG 论文核心术语。GPT-3 和 InstructGPT 已学过的术语此处省略。</p>
+
+<hr>
+
+<div class="glossary-entry">
+  <div class="term">检索增强生成 <span class="en">RAG — Retrieval-Augmented Generation</span></div>
+  <div class="definition">检索器 + 生成器的组合架构：先用检索器从外部知识库找到相关资料，再用生成器根据资料写出回答。论文的核心贡献。</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">参数记忆 <span class="en">Parametric Memory</span></div>
+  <div class="definition">模型参数中隐含存储的知识。GPT-3 的 175B 参数就是一种参数记忆——知识被编码进了神经网络的权重里。更新需重新训练。</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">非参数记忆 <span class="en">Non-Parametric Memory</span></div>
+  <div class="definition">外部可查询的知识存储。论文中使用 Wikipedia 向量索引作为非参数记忆。可随时替换更新，无需重新训练模型。</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">检索器 <span class="en">Retriever</span></div>
+  <div class="definition">RAG 的第一部分。把用户问题编码成向量，在知识库中搜索最相关的文档段。论文使用 DPR（Dense Passage Retriever）作为检索器。</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">生成器 <span class="en">Generator</span></div>
+  <div class="definition">RAG 的第二部分。接收用户问题 + 检索到的文档，生成最终回答。论文使用 BART 作为生成器。</div>
+</div>
+
+<div class="glossary-entry">
+  <div class="term">端到端训练 <span class="en">End-to-End Training</span></div>
+  <div class="definition">检索器和生成器一起训练，而不是分开训练。这让两个组件学会互相配合——检索器知道生成器需要什么，生成器也知道检索器会提供什么。</div>
+</div>
+
+</body>
+</html>

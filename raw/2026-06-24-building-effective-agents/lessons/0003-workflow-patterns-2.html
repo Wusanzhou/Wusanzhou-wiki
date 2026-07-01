@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：工作流模式（下）— 编排器、评估器与真正的 Agent</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 3 课：工作流模式（下）与真正的 Agent</h1>
+<p>上节课讲了三个基础模式。这节课讲两个更复杂的，以及什么时候该上真正的 Agent。</p>
+
+<hr>
+
+<h2>模式 4：编排器-工作者（Orchestrator-Workers）</h2>
+
+<p>一个中央 LLM 当"工头"，动态分解任务 → 分派给多个 worker LLM → 综合结果。</p>
+
+<pre>
+                       ┌──→ [Worker A: 查文件1]
+用户请求 → [编排器] ──┼──→ [Worker B: 查文件2]
+    ↑                  └──→ [Worker C: 查文件3]
+    │                        │
+    └────── 汇总结果 ←────────┘
+</pre>
+
+<p><strong>和并行化（模式 3）的关键区别：</strong></p>
+
+<pre>
+并行化分段：子任务是<strong>预先定好</strong>的
+  审核 + 意图分析 + 实体提取 ← 这三件事是写死的
+
+编排器-工作者：子任务是<strong>动态决定</strong>的
+  给一个复杂需求 → 编排器自己判断"需要拆成几个子任务、每个做什么"
+</pre>
+
+<p><strong>什么时候用：</strong>你没法提前预知需要哪些子任务——每个请求可能要拆成不同的子任务。</p>
+
+<p><strong>例子：</strong>"帮我把用户登录模块从 JWT 改成 Session，涉及的所有文件都要改"→ 编排器分析依赖 → 拆成改 model、改 middleware、改 route、改测试四个子任务 → 分派执行 → 汇总。</p>
+
+<h2>模式 5：评估器-优化器（Evaluator-Optimizer）</h2>
+
+<p>一个 LLM 负责生成，另一个负责挑毛病，循环迭代直到满意。</p>
+
+<pre>
+   [生成器] → 产出初稿
+       │
+       ▼
+   [评估器] → 检查："这个翻译流畅吗？哪个词不够好？"
+       │
+       ├── 通过了 → 输出最终版本
+       │
+       └── 没通过 → 反馈给生成器 → 生成器改 → 再评估
+                              ↑________________________↓
+                                   循环迭代
+</pre>
+
+<p><strong>什么时候用：</strong>有明确的评估标准，而且 LLM 自己能判断"哪里不够好"。</p>
+
+<p><strong>两个好信号：</strong>① 人类反馈能改善输出 ② LLM 自己也能提供类似的反馈（不用每次都找人）</p>
+
+<p><strong>例子：</strong>文学翻译——评估器逐句对比原文和译文，指出"这里的情感没翻出来""这个文化梗需要意译"→ 生成器针对性修改。</p>
+
+<div class="info-box">
+<span class="label">模式 4 vs 模式 5</span>
+<p>编排器-工作者是<strong>分布式</strong>——把任务拆出去并行做。<br>
+评估器-优化器是<strong>迭代式</strong>——同一个任务反复打磨。</p>
+</div>
+
+<h2>什么时候用真正的 Agent</h2>
+
+<p>指南说：<strong>当五种工作流模式都不够用时，才上 Agent。</strong></p>
+
+<p>Agent 的特征：</p>
+
+<pre>
+工作流：路径是提前画好的
+Agent： 模型边走边决定下一步去哪
+</pre>
+
+<p>Agent 的适用条件：</p>
+
+<ul>
+  <li>问题开放，步骤数量<strong>不可预测</strong></li>
+  <li>无法硬编码固定路径</li>
+  <li>你对 LLM 的决策有一定信任度</li>
+  <li>在可控环境中需要规模化</li>
+</ul>
+
+<p>Agent 的运行方式：</p>
+
+<pre>
+人类给指令 → Agent 自己做计划 → 执行 →
+从环境获取反馈（工具结果、代码错误等）→
+判断是否需要调整 → 继续执行 →
+遇到阻塞或检查点 → 暂停询问人类 →
+达到停止条件 → 结束
+</pre>
+
+<div class="highlight-box">
+<strong>Agent 的代价：</strong>更高成本（推理次数不确定）+ 错误可能复合累积（一步错了影响后续所有步骤）。<br>
+因此指南强调需要<strong>沙盒测试 + 护栏机制</strong>。
+</div>
+
+<h2>五个模式 + Agent 的选择树</h2>
+
+<pre>
+任务分析：
+│
+├── 能拆成固定顺序步骤？    → 提示链
+├── 输入有明显分类？        → 路由
+├── 有独立子任务？          → 并行化（分段）
+├── 需要多视角提置信度？    → 并行化（投票）
+├── 子任务不可预测？        → 编排器-工作者
+├── 有明确评估标准可迭代？  → 评估器-优化器
+└── 以上都不够，步骤数量不可预测 → Agent
+</pre>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：编排器-工作者和并行化分段的核心区别是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 编排器更便宜</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. 编排器的子任务是根据输入动态决定的，并行化是预先定好的</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. 编排器不需要 LLM</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 并行化只用于翻译任务</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：评估器-优化器模式适合什么场景？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 简单的是/否判断</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. 有明确评估标准、LLM 自己能判断"哪里不够好"、迭代能带来改进</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. 所有类型的任务都应该用这个模式</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 只需要一次 LLM 调用的简单任务</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：指南建议什么时候才使用真正的 Agent？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 所有任务都应该用 Agent</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 只要任务超过两步就用 Agent</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 五种工作流模式都不够用、步骤不可预测、无法硬编码路径时</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. Agent 比工作流更简单，应该优先用</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Building Effective Agents — Anthropic</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0002-workflow-patterns-1.html">← 第 2 课：基础工作流模式</a></span>
+  <span>下一课：总结 — 理论到实践的完整地图 →</span>
+</nav>
+
+</body>
+</html>

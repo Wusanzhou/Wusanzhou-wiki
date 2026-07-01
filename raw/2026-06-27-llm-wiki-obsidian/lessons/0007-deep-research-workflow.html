@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 7 课：深度研究工作流 — 长期主题跟踪</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 7 课：深度研究工作流</h1>
+<p><strong>核心问题：</strong>怎么用 LLM Wiki 做 weeks/months 级别的深度研究？</p>
+
+<hr>
+
+<h2>这课是全课程的集成</h2>
+
+<p>前 6 课各自教了一个子系统。深度研究工作流是它们组合起来的形态：</p>
+
+<pre>
+第 1 课  ─── 日常循环（切入角度）
+第 2 课  ─── Ingest（如何摄入）
+第 3 课  ─── Query（如何提问）
+第 4 课  ─── Archive（如何沉淀）
+第 5 课  ─── Lint（如何维护）
+第 6 课  ─── Obsidian（如何浏览）
+                │
+                ▼
+         第 7 课 ─── 组合成一个能跑 weeks/months 的研究系统
+</pre>
+
+<h2>日常 vs 深度研究：区别在哪</h2>
+
+<div class="info-box">
+<span class="label">核心区别</span>
+<p>日常模式是反应式的 — 看到东西就 ingest，有问题就 query。深度研究是计划式的 — 你知道要研究什么，主动把相关知识系统化。</p>
+</div>
+
+<table>
+  <tr><th>维度</th><th>日常模式</th><th>深度研究</th></tr>
+  <tr><td>驱动力</td><td>外部触发（网页、文章、对话）</td><td>内部目标（我想理解 X）</td></tr>
+  <tr><td>节奏</td><td>不固定，有东西就 ingest</td><td>有节奏，每周固定投入</td></tr>
+  <tr><td>范围</td><td>广泛但浅</td><td>狭窄但深</td></tr>
+  <tr><td>输出</td><td>一篇篇独立的 wiki 文章</td><td>一个主题下的完整知识集群</td></tr>
+  <tr><td>复利形式</td><td>节点增多</td><td>节点增多 + 连接深度增加</td></tr>
+  <tr><td>Lint 频率</td><td>每周一次</td><td>每次 Ingest 后</td></tr>
+</table>
+
+<p>两者不是互斥的。大部分时间是日常模式，但当你对某个主题产生"我想把它搞透"的感觉时，就进入深度研究模式。</p>
+
+<h2>深度研究的三个阶段</h2>
+
+<h3>第一阶段：搭建战场（第 1 周）</h3>
+
+<p>选定主题后的第一天：</p>
+<ol>
+  <li><strong>写 MISSION.md</strong> — 不是什么"我想学什么"，而是"为什么研究这个、成功长什么样、边界在哪"。</li>
+  <li><strong>建立原始资料目录</strong> — 在 <code>raw/</code> 下建一个子目录（如 <code>raw/2026-07-01-topic-name/</code>），把已收集的 2-3 篇核心资料放进去</li>
+  <li><strong>第一次 Ingest</strong> — 让 LLM 编译出第一版 wiki 文章。这版不需要完美，它是初始骨架</li>
+  <li><strong>在 Obsidian 里看</strong> — graph view 里出现了新节点，backlinks 开始积累</li>
+</ol>
+
+<h3>第二阶段：每周循环（第 2-8 周）</h3>
+
+<p>每周一个固定节奏，比如：</p>
+
+<table>
+  <tr><th>星期</th><th>做什么</th></tr>
+  <tr><td>一</td><td>找 1-2 篇新资料 → Ingest</td></tr>
+  <tr><td>三</td><td>提出 1 个跨越 topic 的问题 → Query</td></tr>
+  <tr><td>五</td><td>整理这一周的发现 → Archive 好的回答</td></tr>
+  <tr><td>日</td><td>Lint → 确认知识网络健康</td></tr>
+</table>
+
+<p>每周投入 2-3 小时。8 周后你对这个主题的理解深度远超读完一本书。</p>
+
+<h3>第三阶段：巩固与收尾（第 8 周后）</h3>
+
+<p>当你感觉"差不多了"，做三件事：</p>
+<ol>
+  <li><strong>回顾所有 Archive</strong> — 把过去几周有价值的 Archive 页面标记到相关 wiki 文章的 See Also 里</li>
+  <li><strong>更新 MISSION.md</strong> — 标记为已完成，反思初始目标是否达到</li>
+  <li><strong>考虑输出</strong> — 深度研究后的 wiki 集群本身可以变成一个课程（用 <code>/teach</code> 技能）或一篇文章</li>
+</ol>
+
+<h2>一个更具体的画面</h2>
+
+<p>假设你想深度研究 Prompt 工程——不是读一篇指南，而是把它搞透：</p>
+
+<p><strong>第 1 周：</strong></p>
+<ul>
+  <li>装进 Applied LLMs（已有）+ 2 篇 Blog 文章</li>
+  <li>LLM 编译出一篇 Prompt Engineering 概览文章</li>
+  <li>你好奇"Chain-of-Thought 在什么场景最有价值"</li>
+</ul>
+
+<p><strong>第 3 周：</strong></p>
+<ul>
+  <li>你又 ingest 了 4 篇资料（包括一些对比研究）</li>
+  <li>wiki 文章已经被级联更新了 3 次</li>
+  <li>你 Archive 了两个跨越论文和工程的综合回答</li>
+</ul>
+
+<p><strong>第 8 周：</strong></p>
+<ul>
+  <li>wiki 下有 1 篇核心文章 + 4 篇 Archive 分析</li>
+  <li>graph view 里 prompt 工程节点和 <code>building-effective-agents</code>、<code>applied-llms</code>、<code>gpt3-paper</code> 都有连线</li>
+  <li>你对 Prompt 的理解已经不是"记住了技巧"，而是"理解了背后的 Why"</li>
+</ul>
+
+<h2>为什么这个模式比"读书"或"记笔记"好</h2>
+
+<p>传统上，研究一个主题的方式是：</p>
+<ul>
+  <li><strong>读书</strong> — 作者替你组织了知识，但那是作者的思路，不是你需要的连接</li>
+  <li><strong>记笔记</strong> — 你记了但不会回去看，笔记是死的内容</li>
+</ul>
+
+<p>LLM Wiki 的深度研究不一样：</p>
+<ul>
+  <li><strong>LLM 做整合帮你建立骨架</strong>，你只需要提供资料 + 提问</li>
+  <li><strong>每次 Query 都在激活已有知识</strong>，不是读了就忘</li>
+  <li><strong>Archive 保存了 Thinking轨迹</strong>，8 周后你能看到自己的理解如何演进的</li>
+  <li><strong>成果是活的</strong>——研究结束后，wiki 里的知识网络不会消失，下次相关 Ingest 会自动连接它</li>
+</ul>
+
+<div class="highlight-box">
+<strong>本质区别：</strong>传统研究产出的是"我懂了"的感觉（不可验证），LLM Wiki 研究产出的是结构化的知识网络（可查询、可引用、可扩展）。
+</div>
+
+<h2>今日任务：设定一个研究目标</h2>
+
+<p>想一个你愿意花 4-8 周搞透的主题。不需要是技术——可以是任何领域。用三个问题测试：</p>
+<ol>
+  <li>这个主题值得我投入 2-3 小时/周吗？</li>
+  <li>我有 2-3 篇核心资料可以开始吗？</li>
+  <li>研究完它会改变我做什么事？</li>
+</ol>
+<p>如果三个答案都是 Yes，告诉我，我来帮你搭建第一周的战场。</p>
+
+<br>
+<hr>
+<p style="color: #666; font-size: 0.85em;"><strong>第 7 课完</strong> — 课程完结 🎉</p>
+
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 4 课：RAG 的应用、局限与三篇论文串联</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 4 课：RAG 的应用、局限与三篇论文串联</h1>
+<p>最后一课。看 RAG 在实际中怎么用、有什么短板，以及三篇论文合在一起讲了一个什么故事。</p>
+
+<hr>
+
+<h2>论文中的关键结果回顾</h2>
+
+<table>
+  <tr><th>维度</th><th>结果</th></tr>
+  <tr><td>开放域 QA</td><td>在 4 个数据集上 3 个达到 SOTA</td></tr>
+  <tr><td>幻觉</td><td>比纯 BART 更事实准确（42.7% vs 7.1% 的人类偏好）</td></tr>
+  <tr><td>生成多样性</td><td>显著优于纯生成模型</td></tr>
+  <tr><td>知识更新</td><td>换知识库即可——2016→2018 Wikipedia，问题回答跟着变</td></tr>
+  <tr><td>事实核查</td><td>接近专用管线系统，但没专门训练</td></tr>
+</table>
+
+<h2>RAG 的局限</h2>
+
+<p>论文自己没列，但结合后续研究可以总结：</p>
+
+<h3>1. 检索质量决定上限</h3>
+<p>如果知识库里没有相关内容，RAG 退化成一个普通生成模型——再好的生成器也"无米可炊"。而且错误的检索结果反而可能误导生成器。</p>
+
+<h3>2. 检索和生成之间的割裂</h3>
+<p>即使端到端训练，仍然可能出现检索器找到了"看起来相关但内容错误的文档"，生成器又没有能力纠错的情况。</p>
+
+<h3>3. 多跳推理不行</h3>
+<p>如果一个问题需要"查 A → 从 A 中找到线索 B → 再去查 B"，单轮检索做不到。后来的工作（如 IRCoT、Self-RAG）尝试解决这个问题。</p>
+
+<h3>4. 计算开销</h3>
+<p>每次回答都要做一次检索 + 一次生成，比纯生成模型多了一个环节。对实时性要求高的场景，这个延迟不能忽视。</p>
+
+<h3>5. 知识库维护成本</h3>
+<p>"换知识库就能更新"是优势，但也意味着你需要维护知识库——文档切分、向量索引重建、更新频率、质量控制，都是工程问题。</p>
+
+<h2>RAG 今天在哪里用</h2>
+
+<ul>
+  <li><strong>企业知识库问答</strong>：把公司文档向量化，员工问 → 检索内部文档 → 生成回答</li>
+  <li><strong>客服系统</strong>：检索产品文档和历史工单 → 生成回复</li>
+  <li><strong>法律/医疗辅助</strong>：检索法规库/医学文献 → 生成参考意见（需人工审核）</li>
+  <li><strong>搜索引擎增强</strong>：Bing Chat、Perplexity 等都在搜索结果上加了一层 RAG 生成</li>
+</ul>
+
+<h2>三篇论文的完整故事</h2>
+
+<p>现在你能看到一张完整的图了：</p>
+
+<pre>
+2020.5 ─┬─ GPT-3:     "把模型做到 175B，它自己就会做任务了"
+        │              解决了：能力从哪来
+        │              遗留了：不听话、编造事实、知识冻结
+        │
+        └─ RAG:       "别只靠脑子记，给你配个图书馆"
+                       解决了：知识可更新、幻觉减少、来源可追溯
+                       遗留了：还是会不听话
+
+2022.3 ─── InstructGPT: "脑子够大、资料够多——现在学着怎么好好说话"
+                       解决了：听指令、回答有用且安全
+                       遗留了：偏见、盲从错误前提
+</pre>
+
+<div class="highlight-box">
+<strong>三篇论文分别回答了三个问题：</strong><br>
+GPT-3 → <strong>模型能做什么？</strong>（涌现能力、上下文学习）<br>
+RAG  → <strong>模型的知识从哪来？</strong>（外部知识库、参数+非参数记忆）<br>
+InstructGPT → <strong>模型怎么知道做对了？</strong>（RLHF、对齐训练）<br><br>
+合在一起：<strong>一个超大模型 + 外部知识库 + 对齐训练 = 今天你能用的 ChatGPT</strong>
+</div>
+
+<h2>如果你要搭一个 AI 应用</h2>
+
+<p>现在你有了判断力——不是所有场景都需要三件套：</p>
+
+<pre>
+你的场景                          你需要的
+─────────────────────────────────────────────
+简单的文本分类、摘要              GPT-3 的 few-shot 就够
+内部知识问答、客服                RAG（检索 + 生成）
+面向用户的通用助手                GPT-3 + RAG + RLHF 全上
+写代码、调试                     GPT-3 + 工具调用（非 RAG）
+</pre>
+
+<hr>
+
+<h2>结课测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：RAG 最大的工程局限是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 生成速度太快</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 只能用 Wikipedia 做知识库</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 检索质量决定生成质量上限——查到错的就可能写出错的</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 不能生成中文</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：三篇论文分别解决了什么问题？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 都是解决同一个问题的不同方案</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. GPT-3 解决能力来源，RAG 解决知识来源，InstructGPT 解决对齐方向</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. 时间先后关系，后一篇替代前一篇</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 三篇论文互相矛盾</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：为什么企业内部知识问答适合用 RAG 而不是纯 GPT-3？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. RAG 比 GPT-3 参数更大</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. GPT-3 不能理解中文</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. GPT-3 没学过公司内部文档，RAG 可以把内部文档当外部知识库现场检索</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. RAG 不需要 GPU</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>推荐进一步阅读：</strong><a href="https://arxiv.org/abs/2310.11511" target="_blank">Self-RAG (2023)</a> · <a href="https://arxiv.org/abs/2004.04906" target="_blank">DPR 原始论文</a></p>
+  <p>三篇论文的课程到此结束。有后续问题随时问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0003-two-generation-modes.html">← 第 3 课：两种生成模式</a></span>
+  <span></span>
+</nav>
+
+</body>
+</html>

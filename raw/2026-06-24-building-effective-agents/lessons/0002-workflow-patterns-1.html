@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 课：工作流模式（上）— 提示链、路由、并行化</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 2 课：工作流模式（上）</h1>
+<p>指南总结了五种核心工作流模式。这节课讲前三个——最简单、最常用。</p>
+
+<hr>
+
+<h2>模式 1：提示链（Prompt Chaining）</h2>
+
+<p>把一个大任务拆成顺序执行的小步骤，上一步的输出是下一步的输入。</p>
+
+<pre>
+输入 → [步骤 A] → [门控检查] → [步骤 B] → [步骤 C] → 输出
+           │           │
+           │     A 的输出跟预期差太远？
+           │     → 告警，不继续往下走
+           │
+           每个步骤都是单次 LLM 调用
+</pre>
+
+<p><strong>什么时候用：</strong>任务能干净地拆成固定子任务，而且以延迟换精度是值得的。</p>
+
+<p><strong>例子：</strong></p>
+
+<pre>
+写营销文案：
+  步骤 1: "根据产品信息写初版文案"    → 产出草稿
+  步骤 2: "审核文案是否符合品牌调性"    → 修改或通过
+  步骤 3: "翻译成日语"                  → 最终版本
+</pre>
+
+<p><strong>核心技巧——门控检查（Gate）：</strong>在步骤之间加校验，如果上一步的输出不符合预期，就停止执行并告警，不把错误往下一步传递。</p>
+
+<h2>模式 2：路由（Routing）</h2>
+
+<p>先让 LLM 对输入分类，然后导向不同的后续处理。</p>
+
+<pre>
+                    ┌──→ [处理 A: 一般问题]
+用户输入 → [分类器] ─┼──→ [处理 B: 退款请求]
+                    └──→ [处理 C: 技术支持]
+</pre>
+
+<p><strong>什么时候用：</strong>输入有明显分类、不同类别需要不同处理逻辑。</p>
+
+<p><strong>两个关键变体：</strong></p>
+
+<pre>
+① 按任务类型路由（横向拆分）
+  客服: 退款 → 退款流程，技术支持 → 技术流程，投诉 → 投诉流程
+
+② 按难度路由（纵向拆分）
+  简单问题 → Haiku（便宜），复杂问题 → Sonnet（强但贵）
+  不是所有请求都值得花一分钱做一次推理
+</pre>
+
+<div class="info-box">
+<span class="label">模式 1 vs 模式 2 的区别</span>
+<p>提示链是<strong>顺序</strong>——A → B → C，每个输入都走同一条路。<br>
+路由是<strong>分叉</strong>——先分类再选路，不同输入走不同路径。</p>
+</div>
+
+<h2>模式 3：并行化（Parallelization）</h2>
+
+<p>同时跑多个 LLM 调用，分两种子模式：</p>
+
+<h3>3a. 分段（Sectioning）</h3>
+
+<p>把一个任务拆成互相独立的子任务，并行执行，最后合并。</p>
+
+<pre>
+任务: 同时做内容审核 + 意图分析
+
+      ┌──→ [审核这段文字是否违规]
+输入 ─┼──→ [分析用户意图是什么]      ──→ 合并结果
+      └──→ [提取关键实体信息]
+</pre>
+
+<p><strong>什么时候用：</strong>子任务互相独立（不需要等别人完成），串行做太慢。</p>
+
+<h3>3b. 投票（Voting）</h3>
+
+<p>同一个任务让 LLM 跑多次（或不同角度），取投票结果。</p>
+
+<pre>
+任务: 审查这段代码有没有安全漏洞
+
+      ┌──→ [从注入攻击角度审查]
+代码 ─┼──→ [从权限控制角度审查]     ──→ 综合投票
+      └──→ [从数据泄露角度审查]
+</pre>
+
+<p><strong>什么时候用：</strong>需要更高置信度，多个视角比一个视角更可靠。</p>
+
+<h2>三个模式的复杂度对比</h2>
+
+<table>
+  <tr><th>模式</th><th>LLM 调用次数</th><th>路径</th><th>适合场景</th></tr>
+  <tr><td>提示链</td><td>2-N 次（顺序）</td><td>一条线</td><td>任务可拆成顺序步骤</td></tr>
+  <tr><td>路由</td><td>2 次（分类 + 处理）</td><td>多条分支，选一条</td><td>输入有明显分类</td></tr>
+  <tr><td>并行化</td><td>N 次（同时）</td><td>多条同时，最后合并</td><td>子任务独立、需要加速或提置信度</td></tr>
+</table>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：提示链中的"门控检查"是做什么的？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 加速 LLM 推理</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. 在步骤间校验输出质量，不符合预期就停止，不传递错误</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. 让多个 LLM 同时运行</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 自动选择使用哪个模型</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：路由（Routing）和提示链（Prompt Chaining）的核心区别？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 路由更快，提示链更准</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. 路由是分叉（先分类选路径），提示链是顺序（都走同一条路）</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. 路由不需要 LLM，提示链需要</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 两者完全相同</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：并行化中的"投票"模式的目的是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 减少 LLM 调用次数</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 让模型训练得更快</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 多个视角审查同一任务，取得更高置信度的结果</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 为每个用户定制回答</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Building Effective Agents — Anthropic</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0001-simplicity-first.html">← 第 1 课：简单优先</a></span>
+  <span>下一课：工作流模式（下）→</span>
+</nav>
+
+</body>
+</html>

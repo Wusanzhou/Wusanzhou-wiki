@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 课：第二步详解 — 奖励模型（RM）</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 3 课：第二步详解 奖励模型（RM）</h1>
+<p>上节课讲了 SFT 的局限——1.3 万条示范不够用，而且每个 prompt 只学到了一种"好"。这节课看 OpenAI 怎么用人类的<strong>排序</strong>能力来解决这个问题。</p>
+
+<hr>
+
+<h2>一个关键洞察：排序比打分更靠谱</h2>
+
+<p>假设你是一家餐厅的老板，你要评价三个厨师的菜。你有两种方式：</p>
+
+<div class="highlight-box">
+<strong>方式一：绝对打分</strong><br>
+给厨师 A 打 7 分，B 打 8 分，C 打 3 分。<br>
+问题：你觉得 7 分和 8 分的差距到底有多大？你确定吗？明天再打一次会不会变？<br><br>
+
+<strong>方式二：排序（相对比较）</strong><br>
+B &gt; A &gt; C<br>
+你只需要说谁更好，不需要纠结"好多少"。
+</div>
+
+<p>论文团队发现：<strong>让人打分很不一致，但让人排序非常稳定。</strong>不同的人对同一个回答打的分可能差很远，但在"A 比 B 好"这件事上高度一致。</p>
+
+<p>所以 RM 的底层逻辑是：<strong>不教模型"这个回答是几分"，而是教模型"在任意两个回答中，哪个更好"。</strong></p>
+
+<h2>训练数据怎么来的？</h2>
+
+<p>这是整个 InstructGPT 流程中<strong>最烧钱</strong>的步骤。</p>
+
+<h3>第一步：让 SFT 模型生成候选回答</h3>
+
+<p>拿一个 prompt，让上一步训练好的 SFT 模型生成多个（K = 4 到 9 个）不同的回答。因为 SFT 模型在生成时有一定随机性，所以同一个 prompt 能写出好几个不一样的回答。</p>
+
+<pre>Prompt: "解释什么是重力"
+
+SFT 模型生成 4 个回答：
+
+回答 A: "重力是地球对物体的吸引力，它让东西往下掉。
+         牛顿发现了万有引力定律..."
+
+回答 B: "重力嘛，就是你跳起来为什么会落回来。
+         它无处不在，把万物拉向地球中心..."
+
+回答 C: "在物理学中，重力（gravity）是质量物体之间
+         的相互吸引力。根据爱因斯坦的广义相对论..."
+
+回答 D: "重力是一种神秘的力量！（然后开始讲占星术）"</pre>
+
+<h3>第二步：标注员排序</h3>
+
+<p>把这 4 个回答拿给标注员看，让他们<strong>从最好到最差排序</strong>：</p>
+
+<pre>标注员排序结果: B &gt; A &gt; C &gt; D</pre>
+
+<p>标注员觉得 B 最好（通俗易懂），A 也不错，C 太学术了，D 根本在胡说。</p>
+
+<p>论文总共收集了约 <strong>33,000 条</strong>这样的排序数据。</p>
+
+<h3>第三步：从排序中提取"成对比较"</h3>
+
+<p>4 个回答的排序，等于告诉你 <strong>6 对比较关系</strong>：</p>
+
+<pre>B &gt; A,  B &gt; C,  B &gt; D
+A &gt; C,  A &gt; D
+C &gt; D</pre>
+
+<p>数学上：K 个回答，就有 K×(K−1)/2 对比较，数据利用率极高。</p>
+
+<h2>奖励模型怎么训练？</h2>
+
+<p>RM 的结构很简单：它吃进去一个（prompt + 回答），吐出来一个<strong>分数</strong>。</p>
+
+<div class="info-box">
+<span class="label">RM 的训练目标</span>
+<p>对于任意一对 (好回答, 差回答)，让 RM 给好回答的分数 <strong>显著高于</strong> 差回答的分数。</p>
+</div>
+
+<p>训练过程：</p>
+
+<ol>
+  <li>取一对 B &gt; A（已知 B 比 A 好）</li>
+  <li>把 prompt+B 喂给 RM，得到分数 S₁</li>
+  <li>把 prompt+A 喂给 RM，得到分数 S₂</li>
+  <li>如果 S₁ &gt; S₂，好；如果 S₁ ≤ S₂，<strong>调整 RM 的参数</strong>，惩罚它</li>
+  <li>重复 2~4，遍历所有 3.3 万条排序中拆出的对比对</li>
+</ol>
+
+<p>这个训练方式叫 <strong>成对排序损失（pairwise ranking loss）</strong>——不需要知道"好多少"的确切数值，只需要知道<strong>顺序对了就行</strong>。</p>
+
+<h2>RM 能做什么、不能做什么？</h2>
+
+<p>训练完成后，RM 是一个<strong>评分器</strong>：</p>
+
+<pre>
+任意输入 (prompt + 回答) → RM → 一个分数
+分数越高 = 这个回答越符合人类偏好
+</pre>
+
+<p>但 RM 有一个关键特征需要理解：</p>
+
+<div class="highlight-box">
+<strong>RM 的分数只在"相对比较"中有意义。</strong><br>
+分数是 3.2 还是 7.8 不重要——重要的是分数 7.8 的回答比分数 3.2 的回答好。<br>
+RM 学到的是<strong>排序能力</strong>，不是绝对评分能力。
+</div>
+
+<p>而这恰好够用了。因为在下一步 PPO 中，我们只需要告诉模型"这个回答比刚才那个更好"，不需要"这个回答值 8.5 分"。</p>
+
+<h2>为什么 RM 是单独训练的？</h2>
+
+<p>你可能会想：为什么不直接让人类在第三步 PPO 中实时打分呢？</p>
+
+<p>原因很简单：<strong>人太慢了。</strong>PPO 训练需要几万甚至几十万轮的"生成→打分→调整"，如果每轮都等人类打分，训练一个模型要花好几年。</p>
+
+<p>RM 就是一个<strong>人类的替身</strong>——它学会了人类的判断标准，然后可以 24 小时不停歇地对 AI 的输出进行打分。</p>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：论文为什么用"排序"而不是"打分"？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 打分太费时间，排序一秒钟就完成了</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">B. 人的绝对打分不一致，但"A比B好"的判断非常稳定</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">C. 排序数据存储更节省硬盘空间</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. 论文的作者不知道怎么设计打分系统</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：为什么要单独训练一个 RM，而不是每次让人类实时打分？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. 人类标注员要价太高</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">B. 人类打分不够准确</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">C. PPO 需要几十万轮打分，人类速度不够</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 纯粹是为了让论文看起来更复杂</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题：RM 的输出是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 一段文字评价</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 好/坏 的二分类标签</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 一个分数（标量），分数越高表示回答越好</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 多个回答的完整排序列表</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>参考资料：</strong><a href="../reference/glossary.html">术语表</a> · <a href="../RESOURCES.md">资源清单</a></p>
+  <p style="margin-top:1rem;">有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span><a href="0002-sft-explained.html">← 第 2 课：SFT 详解</a></span>
+  <span>下一课：第三步 — PPO 强化学习优化 →</span>
+</nav>
+
+</body>
+</html>

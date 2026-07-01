@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：从简单开始 — Agent 构建第一原则</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：从简单开始</h1>
+<p><strong>原文：</strong><em>Building Effective Agents</em><br>
+<strong>作者：</strong>Erik Schluntz & Barry Zhang（Anthropic）<br>
+<strong>发布时间：</strong>2024 年 12 月</p>
+
+<hr>
+
+<h2>这篇指南为什么重要</h2>
+
+<p>你已经学完了三篇论文，理论扎实。但理论告诉你"模型能做什么"，没告诉你"怎么把模型变成一个可用的系统"。这就是这篇指南做的事。</p>
+
+<p>而且它不是学术观点——是 Anthropic 跟几十个团队合作一年后的经验总结。它说的每一条建议，背后都有真实的项目踩坑。</p>
+
+<h2>核心原则：简单优先</h2>
+
+<div class="highlight-box">
+<strong>最成功的 LLM Agent 实现，很少依赖复杂框架或专用库。</strong><br>
+它们用的是简单、可组合的模式。
+</div>
+
+<p>指南的第一句话就定了基调：<strong>从最简单的方案开始，只在必要时增加复杂度。</strong></p>
+
+<p>很多时候，优化一次 LLM 调用——配上检索和几个上下文示例——就够了。你根本不需要 Agent。</p>
+
+<h2>一个决策判断</h2>
+
+<pre>
+用户需求
+   │
+   ▼
+一个 prompt 能解决吗？ ──── 能 ──→ 就用 prompt，别折腾
+   │
+   不能
+   ▼
+加检索（RAG）能解决吗？ ── 能 ──→ 增强型 LLM
+   │
+   不能
+   ▼
+拆成固定步骤能解决吗？ ── 能 ──→ 工作流（Workflow）
+   │
+   不能
+   ▼
+需要模型自己决定要干什么？ ──→ Agent
+</pre>
+
+<p>这篇指南最反直觉的观点：<strong>Agent 是最后的选择，不是默认选项。</strong>不是因为 Agent 不好，而是因为每加一层复杂度就引入了新的失败模式。</p>
+
+<h2>两个核心概念：Workflow vs Agent</h2>
+
+<p>这个话题我们之前聊过，现在有了官方的精确定义：</p>
+
+<table>
+  <tr><th></th><th>工作流（Workflow）</th><th>智能体（Agent）</th></tr>
+  <tr><td>路径怎么决定</td><td>预定义代码路径</td><td>LLM 动态指导自身流程</td></tr>
+  <tr><td>适用场景</td><td>能提前知道步骤的任务</td><td>开放性问题，步骤不可预测</td></tr>
+  <tr><td>可靠性</td><td>高——每步都是确定的</td><td>中——模型可能走偏</td></tr>
+  <tr><td>成本</td><td>低——推理次数固定</td><td>高——推理次数不确定</td></tr>
+  <tr><td>一致性</td><td>好——同样的输入走同样的路径</td><td>差——同样的输入可能走不同路径</td></tr>
+</table>
+
+<p>指南用一个词统称两者：<strong>智能体系统（Agentic Systems）</strong>。</p>
+
+<h2>最基础的构建块：增强型 LLM</h2>
+
+<p>不管是 Workflow 还是 Agent，底层都是同一个东西——一个被加了额外能力的 LLM：</p>
+
+<pre>
+            ┌── 检索（Retrieval）    → 自己去知识库查资料
+增强型 LLM ──┼── 工具（Tools）        → 自己选合适的工具调用
+            └── 记忆（Memory）       → 自己决定记住什么
+</pre>
+
+<p>注意这个三件套和你学过的论文的对应：</p>
+
+<ul>
+  <li><strong>检索</strong> → RAG 论文解决的就是这个</li>
+  <li><strong>工具</strong> → GPT-3 没解决（它只有自身推理），是 Agent 框架需要加上的</li>
+  <li><strong>记忆</strong> → InstructGPT 有一部分（对话格式），但 Agent 需要更系统的记忆管理</li>
+</ul>
+
+<div class="info-box">
+<span class="label">跟你之前聊的串联</span>
+<p>你之前问的"skill + MCP = Agent 吗"——在这篇指南的框架下，skill 相当于给 LLM 加了一层<strong>工具和检索能力</strong>。增强型 LLM + MCP 工具 = Agentic System 的底层基础。</p>
+</div>
+
+<hr>
+
+<h2>小测验</h2>
+
+<div class="quiz-block" id="quiz1">
+  <h4>第 1 题：Anthropic 指南的核心建议是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q1', this, false)">A. 所有任务都应该用 Agent</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">B. 必须使用 LangChain 框架</button></li>
+    <li><button onclick="checkQuiz('q1', this, true)">C. 从最简单的方案开始，只在必要时增加复杂度</button></li>
+    <li><button onclick="checkQuiz('q1', this, false)">D. Agent 只适合客服场景</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q1-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz2">
+  <h4>第 2 题：Workflow 和 Agent 的核心区别是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q2', this, false)">A. Workflow 更贵，Agent 更便宜</button></li>
+    <li><button onclick="checkQuiz('q2', this, true)">B. Workflow 走预定义路径，Agent 动态决定自己的步骤</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">C. Workflow 不需要 LLM，Agent 需要</button></li>
+    <li><button onclick="checkQuiz('q2', this, false)">D. 两者完全一样，只是名字不同</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q2-feedback"></div>
+</div>
+
+<div class="quiz-block" id="quiz3">
+  <h4>第 3 题："增强型 LLM"的三个基础能力是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz('q3', this, false)">A. 翻译、摘要、问答</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">B. 训练、微调、部署</button></li>
+    <li><button onclick="checkQuiz('q3', this, true)">C. 检索、工具、记忆</button></li>
+    <li><button onclick="checkQuiz('q3', this, false)">D. 编码、测试、发布</button></li>
+  </ul>
+  <div class="quiz-feedback" id="q3-feedback"></div>
+</div>
+
+<script>
+function checkQuiz(qid, btn, isCorrect) {
+  var buttons = btn.parentElement.parentElement.querySelectorAll('button');
+  var feedback = document.getElementById(qid + '-feedback');
+  buttons.forEach(function(b) { b.disabled = true; });
+  btn.classList.add(isCorrect ? 'reveal-correct' : 'reveal-wrong');
+  if (isCorrect) {
+    feedback.textContent = '✓ 正确！';
+    feedback.className = 'quiz-feedback correct show';
+  } else {
+    feedback.textContent = '✗ 再想想，可以回头重读上面内容';
+    feedback.className = 'quiz-feedback wrong show';
+  }
+}
+</script>
+
+<hr>
+
+<div class="footer-info">
+  <p><strong>原文：</strong><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Building Effective Agents — Anthropic</a></p>
+  <p>有不懂的？直接问我。</p>
+</div>
+
+<nav class="nav-links">
+  <span></span>
+  <span>下一课：五种工作流模式（上）→</span>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 1 课：打开 Claude Code 的第一步 — 日常工作流全景</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<h1>第 1 课：打开 Claude Code 的第一步</h1>
+<p><strong>主题：</strong>LLM Wiki 日常工作流全景<br>
+<strong>预计时间：</strong>12 分钟<br>
+<strong>前置：</strong>已阅读 Karpathy 原文，wiki 基础设施已搭建</p>
+
+<hr>
+
+<h2>你遇到的问题</h2>
+
+<p>系统搭好了。CLAUDE.md 写得清清楚楚。raw/ 里有资料，wiki/ 里有文章。Obsidian 的 graph view 也配好了。</p>
+
+<p>但现在你打开 Claude Code，脑子里只有一个问题：</p>
+
+<div class="highlight-box">
+<strong>「然后呢？我第一步做什么？」</strong>
+</div>
+
+<p>这很正常。Karpathy 的文章讲的是<em>设计思想</em>，你的 CLAUDE.md 讲的是<em>规则定义</em>。但没有一个地方告诉你：<strong>作为一个日常用户，你和这套系统的交互节奏是什么样的。</strong></p>
+
+<p>这节课就解决这个问题。15 分钟后，你会知道打开 Claude Code 后<em>确切地</em>该做什么。</p>
+
+<h2>先搞清楚谁做什么</h2>
+
+<p>Karpathy 的原话：<em>"Obsidian is the IDE; the LLM is the programmer; the wiki is the codebase."</em></p>
+
+<p>但这个比喻太抽象了。把它翻译成具体的日常行为：</p>
+
+<div class="role-cards">
+  <div class="role-card">
+    <div class="role-label human">你</div>
+    <div class="role-icon">🧠</div>
+    <div class="role-name">策展人 + 提问者</div>
+    <div class="role-do">
+      找好内容 → 喂给 LLM → 提问题 → 做判断<br>
+      <strong>你决定方向，不干苦力。</strong>
+    </div>
+  </div>
+  <div class="role-card">
+    <div class="role-label llm">LLM（Claude Code）</div>
+    <div class="role-icon">🤖</div>
+    <div class="role-name">编辑 + 维护者</div>
+    <div class="role-do">
+      读原始资料 → 写 wiki 页面 → 更新索引 → 交叉引用 → 发现矛盾<br>
+      <strong>它干所有苦力，不决定方向。</strong>
+    </div>
+  </div>
+  <div class="role-card">
+    <div class="role-label obsidian">Obsidian</div>
+    <div class="role-icon">🔭</div>
+    <div class="role-name">浏览器 + 发现引擎</div>
+    <div class="role-do">
+      展示 wiki → graph view 看结构 → backlinks 追溯源 → 搜索定位<br>
+      <strong>它是你看 wiki 的窗口。</strong>
+    </div>
+  </div>
+</div>
+
+<h2>日常工作流全景</h2>
+
+<p>一切操作围绕三个核心循环：</p>
+
+<div class="workflow-flow">
+  <div class="flow-node">📥 Ingest<br><small>摄入新内容</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-node">🔍 Query<br><small>提问探索</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-node">📦 Archive<br><small>归档好答案</small></div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-node muted">🧹 Lint<br><small>定期维护</small></div>
+</div>
+
+<p><strong>Ingest 是入口</strong>——每次你遇到值得保留的内容，就走这条路。<strong>Query 是日常</strong>——每次你想搞懂一个问题，就从 wiki 出发。<strong>Archive 是复利</strong>——把好问题好答案留下来，wiki 就越来越聪明。<strong>Lint 是保养</strong>——每周花 5 分钟健康检查。</p>
+
+<div class="info-box">
+  <span class="label">关键心态</span><br>
+  你不是在"使用一个工具"。你是在<strong>养成一个习惯</strong>：遇到好内容 → 喂给 wiki → wiki 变得更聪明 → 下次遇到问题 wiki 已经替你想好了。这个飞轮转起来，就是复利。
+</div>
+
+<hr>
+
+<h2>实操演示：一个完整的例子</h2>
+
+<p>现在假设一个真实场景。以下是 6 个步骤，你可以在自己的电脑上跟着操作。</p>
+
+<h3>场景设定</h3>
+
+<blockquote>
+你在浏览技术文章时，发现一篇好文章：<em>「A Practical Guide to Designing LLM Evals」</em>（一篇关于如何设计 LLM 评估体系的实践指南）。你觉得很有价值，想把它加入 wiki。
+</blockquote>
+
+<h3>第 0 步：打开双窗口</h3>
+
+<p>这是日常标准配置——不是可选的，<strong>每次都用这个布局</strong>：</p>
+
+<pre>
+┌─────────────────────┐  ┌─────────────────────┐
+│                     │  │                     │
+│   Claude Code       │  │   Obsidian          │
+│   （终端 / IDE）     │  │   （浏览 wiki）      │
+│                     │  │                     │
+│   你和 LLM 对话      │  │   你查看结果         │
+│   LLM 读写文件       │  │   探索连接           │
+│                     │  │                     │
+└─────────────────────┘  └─────────────────────┘
+</pre>
+
+<p>在实际操作中：左边终端开着 Claude Code，右边 Obsidian 打开同一个 vault。LLM 写完文件，Obsidian 立刻就能看到。</p>
+
+<h3>第 1 步：保存原始资料到 raw/</h3>
+
+<p>你有两种方式把文章放入 raw/：</p>
+
+<p><strong>方式 A：Obsidian Web Clipper（推荐）</strong><br>
+浏览器里点一下 Clipper 扩展 → 自动转 markdown → 保存到 raw/ 目录。5 秒钟。</p>
+
+<p><strong>方式 B：手动创建</strong><br>
+在 <code>raw/llm-engineering/</code> 下新建文件 <code>2026-06-23-llm-evals-guide.md</code>，粘贴文章内容。</p>
+
+<div class="info-box">
+  <span class="label">技巧</span><br>
+  文件名用 <code>YYYY-MM-DD-slug.md</code> 格式。这不仅仅是整洁——<code>wiki/log.md</code> 也是按日期记录的，日期对齐后你可以交叉追溯。Web Clipper 自动生成的标题如果不规范，手动改一下。
+</div>
+
+<h3>第 2 步：告诉 Claude Code 去 Ingest</h3>
+
+<p>切到 Claude Code 窗口，输入：</p>
+
+<div class="command-block">
+<span class="prompt">$</span> <span class="cmd">把这篇文章 ingest 进 wiki：raw/llm-engineering/2026-06-23-llm-evals-guide.md</span>
+</div>
+
+<p>这时 LLM 做的事情（根据 CLAUDE.md 定义的规则）：</p>
+
+<ol class="step-list">
+  <li><strong>读懂原文</strong>——提取核心论点、关键概念、重要数据</li>
+  <li><strong>判断归属</strong>——这篇文章属于 wiki/ 的哪个 topic？llm-engineering 已经有 eval 相关内容吗？还是新概念？</li>
+  <li><strong>写/更新 wiki 文章</strong>——如果 eval 是新概念，新建 <code>wiki/llm-engineering/llm-evals.md</code>；如果和已有文章相关，合并进去</li>
+  <li><strong>级联更新</strong>——检查其他 topic 的文章是否受影响（比如 agent-engineering 里提到 eval 的地方可能需要更新）</li>
+  <li><strong>更新 知识库索引.md</strong>——在新文章的 topic 分类下添加一行（链接 + 摘要 + 日期）</li>
+  <li><strong>追加 log.md</strong>——记录 <code>[2026-06-23] ingest | LLM Evals Guide</code></li>
+</ol>
+
+<p>一次 ingest 可能修改 5-15 个文件。<strong>你不用管具体改了哪些</strong>——你有两件事要做：在 Obsidian 里查看结果，判断 LLM 做得好不好。</p>
+
+<h3>第 3 步：在 Obsidian 中查看结果</h3>
+
+<p>切换到 Obsidian 窗口（LLM 写文件的时候你就可以切过去看）：</p>
+
+<ul>
+  <li><strong>打开新文章</strong>：Ctrl/Cmd+O → 搜索 "llm-evals" → 打开。看看摘要写得对不对，有没有漏掉关键点</li>
+  <li><strong>看 graph view</strong>：Ctrl/Cmd+G → 看到新节点出现，和哪些已有文章产生了连接</li>
+  <li><strong>看 backlinks</strong>：右侧面板 → 哪些页面链接到了这篇新文章</li>
+</ul>
+
+<p>如果发现 LLM 理解偏了，切回 Claude Code 说：<em>"刚才 ingest 的文章，第 X 点的总结不太对，原文的意思是 Y"</em>。LLM 会修正。</p>
+
+<div class="highlight-box">
+<strong>这个互动才是真正的使用方式。</strong><br>
+不是 LLM 全自动消化，而是它出初稿、你审阅、它修正。你花的精力很少（几分钟），但质量有保障。
+</div>
+
+<h3>第 4 步：提后续问题（Query）</h3>
+
+<p>看完新文章后，你可能会好奇一些相关的问题。直接在 Claude Code 里问：</p>
+
+<div class="command-block">
+<span class="prompt">$</span> <span class="cmd">LLM eval 的几种主流方法各有什么优劣？结合 wiki 里已有的内容回答</span>
+</div>
+
+<p>LLM 会：读取 知识库索引.md → 找到相关文章 → 读取它们 → 综合回答。<strong>因为它已经 ingest 过相关内容，答案会比从头搜索强得多。</strong>这就是"复利"——之前 ingest 的知识现在被激活了。</p>
+
+<h3>第 5 步：把好回答归档（Archive）</h3>
+
+<p>如果 LLM 的回答特别好——有洞察、有对比、有结构——<strong>不要让它消失在你的聊天记录里。</strong></p>
+
+<div class="command-block">
+<span class="prompt">$</span> <span class="cmd">把刚才关于 eval 方法的回答归档到 wiki</span>
+</div>
+
+<p>CLAUDE.md 定义了 archive 规则：LLM 会把回答写成独立页面，放入 wiki/ 的合适 topic 下，标注为 <code>[Archived]</code>，更新 知识库索引.md 和 log.md。这样你的每一次好问题都变成了 wiki 的永久资产。</p>
+
+<div class="info-box">
+  <span class="label">判断标准</span><br>
+  什么样的回答值得 archive？<br>
+  ✅ 有跨文章的对比分析（综合了多个来源）<br>
+  ✅ 解决了你真实的困惑（不是随便问着玩）<br>
+  ✅ 结论可以复用在未来场景（不是一次性信息）<br>
+  ❌ 简单的查资料（"RAG 那篇论文是哪年发的"）<br>
+  ❌ 你随手测试的功能性问题
+</div>
+
+<hr>
+
+<h2>你的日常节奏</h2>
+
+<table>
+  <tr><th>频率</th><th>做什么</th><th>触发条件</th></tr>
+  <tr>
+    <td>每天 / 随时</td>
+    <td><strong>Ingest</strong></td>
+    <td>看到好文章、好视频、好播客 → 剪藏 → 告诉 Claude ingest</td>
+  </tr>
+  <tr>
+    <td>每天 / 随时</td>
+    <td><strong>Query</strong></td>
+    <td>有疑问 → 先问 wiki → wiki 没有的再搜索 → 搜索结果好的喂回 ingest</td>
+  </tr>
+  <tr>
+    <td>有好的回答时</td>
+    <td><strong>Archive</strong></td>
+    <td>LLM 给了有洞察的回答 → 归档 → wiki 又变聪明了一点</td>
+  </tr>
+  <tr>
+    <td>每周一次</td>
+    <td><strong>Lint</strong></td>
+    <td>定期体检：有没有死链？有没有矛盾？有没有该补充的？</td>
+  </tr>
+</table>
+
+<p>刚开始不用追求完美。哪怕一周只做 2-3 次 ingest，wiki 也会稳步增长。关键是<strong>建立节奏</strong>。</p>
+
+<hr>
+
+<h2>自检：你真的懂了吗？</h2>
+
+<div class="quiz-block">
+  <h4>问题 1/3：打开 Claude Code 后，第一件该做的事是什么？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [false, true, false, false])">A. 运行 lint 检查 wiki 健康状态</button></li>
+    <li><button onclick="checkQuiz(this, [false, true, false, false])">B. 看你手头有没有值得 ingest 的内容——有就 ingest，没有就 query</button></li>
+    <li><button onclick="checkQuiz(this, [false, true, false, false])">C. 打开 知识库索引.md 浏览所有文章</button></li>
+    <li><button onclick="checkQuiz(this, [false, true, false, false])">D. 让 LLM 自动搜索网络找文章 ingest</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz-block">
+  <h4>问题 2/3：一次 ingest 操作后，LLM 通常会修改几个文件？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [false, false, false, true])">A. 1-2 个：新文章 + log.md</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, false, true])">B. 2-3 个：新文章 + 知识库索引.md + log.md</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, false, true])">C. 3-5 个：新文章 + 知识库索引.md + log.md + 级联更新的文章</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, false, true])">D. 5-15 个：取决于新内容和已有 wiki 的关联程度</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz-block">
+  <h4>问题 3/3：什么样的回答值得 archive？</h4>
+  <ul class="quiz-options">
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">A. 所有 LLM 的回答都应该 archive，越多越好</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">B. 只有涉及新知识的回答才 archive</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">C. 有跨文章综合、解决真实困惑、结论可复用的回答</button></li>
+    <li><button onclick="checkQuiz(this, [false, false, true, false])">D. 用户明确要求时才 archive</button></li>
+  </ul>
+  <div class="quiz-feedback"></div>
+</div>
+
+<hr>
+
+<h2>今日任务</h2>
+
+<div class="practice-task">
+  <h4>🎯 你的第一个真实操作</h4>
+  <p>现在就做这件事（5 分钟）：</p>
+  <ol>
+    <li><strong>找到一篇你想保存的内容</strong>——可以是一篇刚看的文章、一个浏览器书签、一段你觉得有价值的聊天记录。哪怕只有几段话也行。</li>
+    <li><strong>把它放进 raw/</strong>——用 Web Clipper 或手动创建文件。文件名按 <code>YYYY-MM-DD-slug.md</code> 格式。</li>
+    <li><strong>告诉 Claude Code：</strong><em>"ingest 这篇文章：raw/xxx/你的文件名.md"</em></li>
+    <li><strong>切到 Obsidian</strong>——看新文章出现在 graph view 上。打开它，读一遍，判断 LLM 做得好不好。</li>
+    <li><strong>如果有一点不满意</strong>——告诉 LLM 修正。这是正常的，你不纠正 LLM 就不会进步。</li>
+  </ol>
+  <p>完成这件事后，你就已经<strong>真正使用过一次</strong> LLM Wiki 了。不是看书，不是看教程，是亲身操作。</p>
+</div>
+
+<hr>
+
+<h2>下节课预告</h2>
+
+<p>这节课我们走通了完整流程。但你可能会发现：<strong>ingest 的质量取决于你怎么"喂"。</strong>源文件头部的 metadata 写对了吗？LLM 判断"合并到已有文章"还是"新建文章"的逻辑是什么？级联更新的范围怎么控制？</p>
+
+<p>下一课：<strong>Ingest 深度——高效摄入与质量控制。</strong></p>
+
+<div class="nav-links">
+  <span></span>
+  <a href="0002-ingest-deep-dive.html">下一课 →</a>
+</div>
+
+<div class="footer-info">
+  <p><strong>有不懂的？</strong> 直接在 Claude Code 里问我。我是你的老师，不是一次性教程。<br>你可以问：某个步骤为什么这样做？可以变通吗？你的具体情况和演示不一样怎么办？</p>
+  <p><strong>推荐延伸阅读：</strong> 重新打开 <a href="../../../wiki/knowledge-management/llm-wiki.md">wiki/knowledge-management/llm-wiki.md</a>，这次带着"我已经操作过一次"的眼光重读——你会发现很多之前没注意到的细节。</p>
+</div>
+
+<script>
+function checkQuiz(btn, answers) {
+  const block = btn.closest('.quiz-block');
+  const feedback = block.querySelector('.quiz-feedback');
+  const allBtns = block.querySelectorAll('button');
+
+  const idx = Array.from(allBtns).indexOf(btn);
+  const correct = answers[idx];
+
+  // Reset all buttons
+  allBtns.forEach(b => { b.className = ''; b.disabled = true; });
+
+  if (correct) {
+    btn.classList.add('reveal-correct');
+    feedback.className = 'quiz-feedback correct show';
+    feedback.textContent = '✅ 正确！';
+  } else {
+    btn.classList.add('reveal-wrong');
+    // Highlight the correct one
+    answers.forEach((a, i) => { if (a) allBtns[i].classList.add('reveal-correct'); });
+    feedback.className = 'quiz-feedback wrong show';
+    const correctLabels = ['A','B','C','D'];
+    const correctIdx = answers.indexOf(true);
+    feedback.textContent = '❌ 正确答案是 ' + correctLabels[correctIdx] + '。想想为什么？';
+  }
+}
+</script>
+
+</body>
+</html>
